@@ -46,6 +46,7 @@ export async function getStudioPage(slug) {
 export const STAGE_KEYS = ['m1', 'm2', 'm3'];
 
 export const STAGE_CONFIG_LOADERS = {
+  story: () => import('./studios/story/stages.js'),
 };
 
 /**

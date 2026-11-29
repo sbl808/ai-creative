@@ -1,4 +1,4 @@
-// T2/T3 — shared stage shell components + stage page loader (pure markup).
+// T2 — shared stage shell components (pure markup, no DOM).
 import assert from 'node:assert/strict';
 import {
   MODEL_SHELL_CSS, renderStageFields, renderAdvancedSection, renderCommandBar,
@@ -104,6 +104,24 @@ async function main() {
     assert.equal(await getStagePage('nope', 'm1'), null);
     assert.equal(await getStagePage('subtitle', 'm1'), null);
     assert.equal(await getStagePage('story', ''), null);
+  });
+
+  await check('story stage config drives M1 M2 M3', async () => {
+    const m1 = await getStagePage('story', 'm1');
+    assert.match(m1, /data-field="idea"/);
+    assert.match(m1, /data-field="storyType"/);
+    assert.match(m1, /data-field="audience"/);
+    assert.match(m1, /<option value="5"/);
+    const m2 = await getStagePage('story', 'm2');
+    assert.doesNotMatch(m2, /data-field="idea"/);
+    assert.match(m2, /data-field="tone"/);
+    assert.match(m2, /data-field="length"/);
+    const m3 = await getStagePage('story', 'm3');
+    assert.match(m3, /data-field="style"/);
+    assert.match(m3, /data-field="workflow"/);
+    assert.match(m3, /data-plan="image"[^>]*data-attach="M3"/);
+    assert.match(m3, /data-plan="voice"/);
+    assert.match(m3, /data-plan="subtitle"/);
   });
 
   if (failures.length) {
