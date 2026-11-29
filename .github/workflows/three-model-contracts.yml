@@ -1,5 +1,4 @@
 # Universal 3-Model Architecture — contract tests (Phase 0–9)
-# Separate job so the existing `regression` job stays byte-identical.
 name: Universal 3-Model Contracts
 
 on:
@@ -20,6 +19,8 @@ jobs:
           node-version: 22
       - name: Run request hardening tests
         run: node --experimental-default-type=module scripts/hardening-test.mjs
+      - name: Run CSRF helper tests
+        run: node --experimental-default-type=module scripts/csrf-test.mjs
       - name: Run model contract tests
         run: node --experimental-default-type=module scripts/model-contract-test.mjs
       - name: Run model handoff route tests
