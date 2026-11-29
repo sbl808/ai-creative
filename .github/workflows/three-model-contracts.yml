@@ -1,4 +1,4 @@
-# Universal 3-Model Architecture — contract tests (Phase 0–8)
+# Universal 3-Model Architecture — contract tests (Phase 0–9)
 # Separate job so the existing `regression` job stays byte-identical.
 name: Universal 3-Model Contracts
 
@@ -26,6 +26,8 @@ jobs:
         run: node --experimental-default-type=module scripts/model-route-test.mjs
       - name: Run shared production plan tests
         run: node --experimental-default-type=module scripts/production-plan-test.mjs
+      - name: Run model storage boundary tests
+        run: node --experimental-default-type=module scripts/model-storage-boundary-test.mjs
       - name: Run Story pilot tests
         run: node --experimental-default-type=module scripts/story-model-pilot-test.mjs
       - name: Run Content pilot tests
