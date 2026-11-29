@@ -2,6 +2,12 @@
 // Presentation only: no IndexedDB, no fetch. Behavior lives in stage-ui.js (T6).
 import { renderSidebar } from '../shared.js';
 import { modelsStorageScript } from '../storage/models.js';
+import { storageErrorsScript } from '../storage/storage-errors.js';
+import { storageOwnerScript } from '../storage/storage-owner.js';
+import { databaseScript } from '../storage/database.js';
+import { draftsRepositoryScript } from '../storage/repositories/drafts.js';
+import { studioDraftsAdapterScript } from '../storage/studio-drafts.js';
+import { stageRestoreScript } from './stage-restore.js';
 import { modelClientScript } from './client.js';
 import { stageUiScript } from './stage-ui.js';
 import { planClientScript } from './plan-client.js';
@@ -85,6 +91,6 @@ export function renderStagePage({
     + escapeHtml(studioName || studioId) + '</span></div></header>'
     + '<div class="layout">' + renderSidebar(studioId, { variant: 'studio' })
     + '<main class="main aics-main">' + body + '</main></div></div>\n'
-    + '<script>' + modelsStorageScript() + modelClientScript() + planClientScript() + String(handlerScript || '') + stageUiScript() + '</script>\n'
+    + '<script>' + storageErrorsScript() + databaseScript() + storageOwnerScript() + draftsRepositoryScript() + studioDraftsAdapterScript() + modelsStorageScript() + modelClientScript() + planClientScript() + String(handlerScript || '') + stageUiScript() + stageRestoreScript() + '</script>\n'
     + navScript + '\n</body>\n</html>';
 }
