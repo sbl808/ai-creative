@@ -56,7 +56,7 @@ export const STORY_VIDEO_PLAN_ACTIONS_SCRIPT = String.raw`
     if(/fetch|network|failed/i.test(message))return kind==='image'
       ?'ရုပ်ပုံ ဖန်တီး၍ မရပါ။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ။'
       :'Video Plan ပြင်ဆင်ရာတွင် ပြဿနာရှိနေပါသည်။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ။';
-    return kind==='image'?'ရုပ်ပုံ ဖန်တီး၍ မရပါ။ ပြန်ကြိုးစားပါ။':'Video Plan ပြင်ဆင်၍ မရပါ။ Story နှင့် Settings ကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။';
+    return kind==='image'?'ရုပ်ပုံ ဖန်တီး၍ မရပါ။ ပြန်ကြိုးစားပါ။':'Video Plan ပြင်၍ မရပါ။ Story နှင့် Settings ကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။';
   }
   function durationText(value){
     if(value===undefined||value===null||value==='')return '';
@@ -170,6 +170,7 @@ export const STORY_VIDEO_PLAN_ACTIONS_SCRIPT = String.raw`
       s.studioId=String(data.studioId||'story');s.rawFallback=data.rawFallback===true;
       s.characters=Array.isArray(data.characters)?data.characters:[];
       s.scenes=Array.isArray(data.scenes)?data.scenes:[];
+      if(window.AICS_PLAN_RECORDER)window.AICS_PLAN_RECORDER.record(data,{studioId:'story',outputKind:'video_plan_v1'});
       return api.save();
     }).then(function(){
       render();if(loading)loading.classList.remove('show');
