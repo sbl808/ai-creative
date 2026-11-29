@@ -1,10 +1,11 @@
-// T2 — shared stage shell components (pure markup, no DOM).
+// T2/T3 — shared stage shell components + stage page loader (pure markup).
 import assert from 'node:assert/strict';
 import {
   MODEL_SHELL_CSS, renderStageFields, renderAdvancedSection, renderCommandBar,
   renderModelSelect, renderResultPane, renderStageLock,
 } from '../worker/src/frontend/models/model-shell.js';
 import { getStudioModels } from '../worker/src/models/registry.js';
+import { getStagePage } from '../worker/src/frontend/studioPages.js';
 
 const failures = [];
 async function check(name, fn) {
@@ -78,6 +79,31 @@ async function main() {
     assert.match(MODEL_SHELL_CSS, /min-width:768px/);
     assert.match(MODEL_SHELL_CSS, /\.aics-command-bar/);
     assert.match(MODEL_SHELL_CSS, /min-height:44px/);
+  });
+
+  await check('stage page renders a full document for story M1', async () => {
+    const html = await getStagePage('story', 'm1');
+    assert.ok(html && html.startsWith('<!DOCTYPE html>'));
+    assert.match(html, /data-command-bar="true"/);
+    assert.match(html, /data-model-select="true"/);
+    assert.match(html, /aics-model-nav/);
+    assert.match(html, /\/app\/story/);
+    assert.doesNotMatch(html, /undefined/);
+  });
+
+  await check('M2 page carries no main input field', async () => {
+    const html = await getStagePage('story', 'm2');
+    assert.ok(html);
+    assert.doesNotMatch(html, /data-field="idea"/);
+    assert.match(html, /aics-model-lock/);
+  });
+
+  await check('unknown stage, unknown studio and disabled stage return null', async () => {
+    assert.equal(await getStagePage('story', 'm9'), null);
+    assert.equal(await getStagePage('story', 'm4'), null);
+    assert.equal(await getStagePage('nope', 'm1'), null);
+    assert.equal(await getStagePage('subtitle', 'm1'), null);
+    assert.equal(await getStagePage('story', ''), null);
   });
 
   if (failures.length) {
