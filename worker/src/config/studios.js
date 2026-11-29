@@ -73,6 +73,51 @@ export const STUDIO_REGISTRY = {
   },
 };
 
+// Universal 3-Model stages per Studio (Phase 3 — additive).
+// enabled=false ဖြစ်နေသမျှ လက်ရှိ UI/API မပြောင်း။ Pilot လုပ်သည့်အခါ
+// Studio တစ်ခုချင်းစီတွင် true ပြောင်းရုံဖြင့် Model 1/2/3 ပေါ်လာမည်။
+export const STUDIO_MODEL_STAGES = {
+  story: {
+    m1: { enabled: false, outputKind: 'story_brief' },
+    m2: { enabled: false, outputKind: 'story_script' },
+    m3: { enabled: false, outputKind: 'video_plan_v1' },
+  },
+  content: {
+    m1: { enabled: false, outputKind: 'content_brief' },
+    m2: { enabled: false, outputKind: 'content_script' },
+    m3: { enabled: false, outputKind: 'video_plan_v1' },
+  },
+  short: {
+    m1: { enabled: false, outputKind: 'short_brief' },
+    m2: { enabled: false, outputKind: 'short_script' },
+    m3: { enabled: false, outputKind: 'video_plan_v1' },
+  },
+  image: {
+    m1: { enabled: false, outputKind: 'image_brief' },
+    m2: { enabled: false, outputKind: 'image_prompt_set' },
+    m3: { enabled: false, outputKind: 'image_production_plan' },
+  },
+  voice: {
+    m1: { enabled: false, outputKind: 'voice_brief' },
+    m2: { enabled: false, outputKind: 'voice_script' },
+    m3: { enabled: false, outputKind: 'voice_production_plan' },
+  },
+  subtitle: {
+    m1: { enabled: false, outputKind: 'subtitle_source' },
+    m2: { enabled: false, outputKind: 'transcript_script' },
+    m3: { enabled: false, outputKind: 'subtitle_production_plan' },
+  },
+  shop: {
+    m1: { enabled: false, outputKind: 'product_brief' },
+    m2: { enabled: false, outputKind: 'shop_script' },
+    m3: { enabled: false, outputKind: 'video_plan_v1' },
+  },
+};
+
+export function getStudioModelStages(id) {
+  return STUDIO_MODEL_STAGES[id] || null;
+}
+
 // Sidebar တွင် ပြသမည့် Studio အစဉ်
 export const STUDIO_ORDER = ['story', 'content', 'short', 'image', 'voice', 'subtitle', 'shop'];
 

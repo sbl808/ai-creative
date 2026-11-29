@@ -1,4 +1,6 @@
 // Shared HTTP request guards used by the Worker entry point.
+import { deriveRateLimitKey } from './hardening.js';
+
 export const MAX_API_REQUEST_BODY_BYTES = 32 * 1024 * 1024;
 
 
@@ -32,7 +34,17 @@ export async function enforceSharedAiRateLimit(request, env, path, deps) {
   }
 
   try {
-    const decision = await limiter.limit({ key: clientId });
+    // RATE_LIMIT_V2 binds the key to the verified user + client IP so a forged
+    // browser id alone cannot obtain a fresh bucket. Default off = current behavior.
+    const rateLimitV2 = String((env && env.RATE_LIMIT_V2) || '').toLowerCase() === 'on';
+    const key = rateLimitV2
+      ? await deriveRateLimitKey(env, {
+        clientId,
+        sub: payload.sub,
+        ip: request.headers.get('CF-Connecting-IP') || '',
+      })
+      : clientId;
+    const decision = await limiter.limit({ key });
     if (!decision || !decision.success) {
       return deps.json({
         error: 'rate_limited',
