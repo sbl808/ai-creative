@@ -1,5 +1,5 @@
 // T4 — the Idea Workspace entry is a four-step wizard, and saved ideas carry an
-explicit draft|approved state instead of an implicit one.
+// explicit draft|approved state instead of an implicit one.
 import assert from 'node:assert/strict';
 import { IDEAS_HTML } from '../worker/src/frontend/ideas.js';
 import { IDEA_WIZARD_STEPS, IDEA_WIZARD_LABELS, ideaWizardScript } from '../worker/src/frontend/ideas/wizard.js';
