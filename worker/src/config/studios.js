@@ -84,9 +84,10 @@ export const STUDIO_MODEL_STAGES = {
     m3: { enabled: true, outputKind: 'video_plan_v1' },
   },
   content: {
-    m1: { enabled: false, outputKind: 'content_brief' },
-    m2: { enabled: false, outputKind: 'content_script' },
-    m3: { enabled: false, outputKind: 'video_plan_v1' },
+    // Phase 8 pilot: Content mirrors the Story 3-model flow.
+    m1: { enabled: true, outputKind: 'content_brief' },
+    m2: { enabled: true, outputKind: 'content_script' },
+    m3: { enabled: true, outputKind: 'video_plan_v1' },
   },
   short: {
     m1: { enabled: false, outputKind: 'short_brief' },
