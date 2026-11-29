@@ -49,6 +49,18 @@ export function isStaleRecord(record, currentUpstream) {
     record.upstreamRef.contentHash !== currentUpstream.contentHash;
 }
 
+/** Downstream records whose approved upstream changed and must go stale. */
+export function cascadeTargets({ records, upstream }) {
+  if (!upstream) return [];
+  const list = Array.isArray(records) ? records : [];
+  return list.filter((record) => {
+    const ref = record && record.upstreamRef;
+    if (!ref) return false;
+    if (ref.artifactId !== upstream.artifactId) return false;
+    return ref.version !== upstream.version || ref.contentHash !== upstream.contentHash;
+  }).map((record) => record.id || record.artifactId);
+}
+
 export function splitByModel(records) {
   return (Array.isArray(records) ? records : []).reduce((all, record) => {
     const key = String(record.modelId || '').toUpperCase();
@@ -147,10 +159,32 @@ export function stageUiScript() {
     }).then(function () { return refresh(); }).catch(function (error) { window.alert('Generate မအောင်မြင်ပါ: ' + (error && error.message ? error.message : error)); });
   }
 
+  function toast(text) {
+    var box = document.getElementById('aicsToast');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'aicsToast';
+      box.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:20;padding:10px 14px;border-radius:10px;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.55);color:#fcd34d;font-size:12.5px;max-width:90vw';
+      document.body.appendChild(box);
+    }
+    box.textContent = text;
+    box.style.display = 'block';
+    setTimeout(function () { box.style.display = 'none'; }, 3200);
+  }
+
   function approve() {
     var target = latestOf(stage);
     if (!target) return Promise.resolve();
-    return AICS_MODEL_CLIENT.approve(target.artifactId || target.id).then(refresh);
+    return AICS_MODEL_CLIENT.approve(target.artifactId || target.id).then(function () {
+      return AICS_MODEL_CLIENT.cascadeStale(studio, {
+        artifactId: target.artifactId || target.id,
+        version: target.version,
+        contentHash: target.contentHash
+      });
+    }).then(function (cascaded) {
+      if (cascaded && cascaded.length) toast('M1/M2 အသစ် approve ဖြစ်လို့ downstream ' + cascaded.length + ' ခု stale ဖြစ်သွားသည်။');
+      return refresh();
+    });
   }
 
   function edit() {

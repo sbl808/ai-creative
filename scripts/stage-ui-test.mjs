@@ -1,7 +1,7 @@
 // T6 — stage actions and approval gates (pure rules + page wiring).
 import assert from 'node:assert/strict';
 import {
-  stageStateFor, canGenerate, canApprove, canEdit, nextVersion, isStaleRecord, splitByModel,
+  stageStateFor, canGenerate, canApprove, canEdit, nextVersion, isStaleRecord, splitByModel, cascadeTargets,
 } from '../worker/src/frontend/models/stage-ui.js';
 import { getStagePage } from '../worker/src/frontend/studioPages.js';
 
@@ -55,6 +55,18 @@ async function main() {
     const grouped = splitByModel([rec('M1', 1, 'generated'), rec('M2', 1, 'generated'), rec('M2', 2, 'approved')]);
     assert.equal(grouped.M1.length, 1);
     assert.equal(grouped.M2.length, 2);
+  });
+
+  await check('approving a new upstream cascades stale to downstream', () => {
+    const upstream = { artifactId: 'M1', version: 2, contentHash: 'h2' };
+    const records = [
+      { id: 'm2a', modelId: 'M2', version: 1, upstreamRef: { artifactId: 'M1', version: 1, contentHash: 'h1' } },
+      { id: 'm2b', modelId: 'M2', version: 2, upstreamRef: { artifactId: 'M2', version: 1, contentHash: 'x' } },
+      { id: 'm3a', modelId: 'M3', version: 1, upstreamRef: { artifactId: 'M1', version: 1, contentHash: 'h1' } },
+    ];
+    const targets = cascadeTargets({ records, upstream });
+    assert.deepEqual(targets.sort(), ['m2a', 'm3a']);
+    assert.deepEqual(cascadeTargets({ records, upstream: null }), []);
   });
 
   await check('stage page carries wiring and scripts', async () => {
