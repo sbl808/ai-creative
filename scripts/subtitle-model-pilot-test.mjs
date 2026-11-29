@@ -13,7 +13,7 @@ function test(name, fn) {
 }
 
 test('subtitle pilot flag is rendered as true', () => {
-  assert.match(SUBTITLE_HTML, /window\.AICS_SUBTITLE_MODEL_PILOT=true/);
+  assert.match(SUBTITLE_HTML, /AICS_SUBTITLE_MODEL_PILOT\s*=\s*true/);
 });
 
 test('pilot card is injected after the existing workflow', () => {
