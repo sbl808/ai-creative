@@ -47,6 +47,11 @@ export const STAGE_KEYS = ['m1', 'm2', 'm3'];
 
 export const STAGE_CONFIG_LOADERS = {
   story: () => import('./studios/story/stages.js'),
+  content: () => import('./studios/content/stages.js'),
+  short: () => import('./studios/short/stages.js'),
+  shop: () => import('./studios/shop/stages.js'),
+  image: () => import('./studios/image/stages.js'),
+  voice: () => import('./studios/voice/stages.js'),
 };
 
 // Per-studio browser handler (studio-owned). Absent studio → page still renders,

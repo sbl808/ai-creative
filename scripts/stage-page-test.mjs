@@ -124,6 +124,20 @@ async function main() {
     assert.match(m3, /data-plan="subtitle"/);
   });
 
+  await check('all rolled-out studios render M1 M2 M3 without a leaked input', async () => {
+    const studios = ['story', 'content', 'short', 'shop', 'image', 'voice'];
+    for (const studio of studios) {
+      const m1 = await getStagePage(studio, 'm1');
+      assert.ok(m1, studio + ' m1 page missing');
+      assert.match(m1, /data-field=/, studio + ' m1 has no field');
+      for (const stage of ['m2', 'm3']) {
+        const page = await getStagePage(studio, stage);
+        assert.ok(page, studio + ' ' + stage + ' page missing');
+        assert.match(page, /aics-model-lock/, studio + ' ' + stage + ' gate missing');
+      }
+    }
+  });
+
   if (failures.length) {
     console.error('\n' + failures.length + ' failure(s):');
     for (const failure of failures) console.error(' - ' + failure);
