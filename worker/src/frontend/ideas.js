@@ -4,6 +4,7 @@ import { ideaFormsScript } from './ideas/forms.js';
 import { legacyIdeaMigrationPanelHtml, legacyIdeaMigrationScript } from './ideas/legacy-migration.js';
 import { IDEA_CATEGORIES } from './ideas/categories.js';
 import { ideaTargetView } from './ideas/targets.js';
+import { getIdeaDraftAdapter } from './ideas/adapters/index.js';
 
 // Embed server-side data in the page without letting it close the script tag.
 function jsonForScript(value) {
@@ -155,19 +156,6 @@ var PAGE_DATA=window.AICS_IDEA_PAGE_DATA||{targets:[]};var TARGET_STUDIOS=PAGE_D
 function targetReason(s){return s.reason==='stage_not_ready'?'M1–M3 မဖွင့်ရသေးပါ':'Handoff မပံ့ပိုးရသေးပါ'}
 function ideaHandoffPayload(idea){return {kind:'idea-workspace',schemaVersion:1,category:generatedBrief&&generatedBrief.category||'story',fields:generatedBrief&&generatedBrief.formData||{},idea:makeResult(idea)}}
 function ideaPayload(idea){return 'Idea: '+idea.title+'\\n\\nConcept: '+idea.concept+'\\n\\nHook: '+idea.hook+'\\n\\nOutline: '+idea.outline;}
-function targetLegacyDraftExists(studio){
- var keys={content:['aics_draft_content'],short:['aics_draft_short'],image:['aics_draft_image'],voice:['aics_voice_workflow_v3','aics_voice_workflow_v2','aics_draft_voice','aics_voice_transfer'],shop:['aics_draft_shop']};
- try{return (keys[studio]||[]).some(function(key){return !!localStorage.getItem(key);});}catch(e){return true;}
-}
-function makeTargetDraft(studio,idea,payload,fullPayload){
- var now=new Date().toISOString();
- if(studio==='short')return {step:1,savedAt:now,data:{stepNow:1,mode:'main',shortType:'1',fields:{0:payload},aud:'',dur:'',tone:'',lang:'',mainMsg:'',extraInstr:'',adv:{},short:'',shortIdea:payload,videoStarted:false,characters:[],scenes:[],ideaHandoff:fullPayload}};
- if(studio==='image')return {step:1,savedAt:now,data:{stepNow:1,mode:'main',imageType:'1',aud:'',idea:payload,ideaText:payload,refCount:0,latestPrompt:'',prepPrompt:'',resultText:'',map:{subject:'',style:'',environment:'',lighting:'',camera:'',finalPrompt:''},finalPromptManual:false,hasFinalImage:false,finalImage:null,ideaHandoff:fullPayload}};
- if(studio==='content')return {step:1,savedAt:now,data:{mode:'content',csCur:1,idea:payload,generationLevel:'1',aud:'လူတိုင်း',contentType:'Social Media Post',tone:'',lang:'Burmese',platform:'Facebook',product:'',goal:'',cta:'',keyPoints:'',mainMessage:'',length:'',additionalInstr:'',videoContent:'',videoGenerationLevel:'1',videoTypeSel:'',videoDuration:'',videoAspect:'',videoVisualStyle:'',videoCameraStyle:'',videoMotion:'',videoLanguage:'',videoSceneSettings:'',videoVisualSettings:'',videoReference:'',videoAdditionalInstructions:'',ttsText:'',srt:'',srtTranslated:'',direction:'MY_TO_CN',lastResult:null,videoPlan:null,audio:null,ideaHandoff:fullPayload}};
- if(studio==='shop')return {step:1,savedAt:now,data:{shopState:{mainStep:1,view:'content',content:{input:{idea:payload,type:'1',images:[]},result:''},video:{step:1,input:{text:'',type:'1',images:[],purpose:'Product Promotion'},result:{product:null,characters:[],scenes:[]}},audio:{step:1,input:{text:'',voiceName:'Puck',voiceGender:'male',purpose:'Product Description',settings:''},result:{data:'',mimeType:'audio/wav',url:'',voiceName:''},srt:{text:''},translation:{dir:'MY_TO_CN',srt:'',text:''}},image:{step:1,input:{text:'',images:[],purpose:'Product Image'},result:{data:'',mimeType:'image/png',url:'',prompt:''}}},contentType:'1',videoType:'1',fields:{prodDesc:payload},purpose:'1',ideaHandoff:fullPayload}};
- if(studio==='voice')return {step:1,savedAt:now,data:{state:{voiceMode:'text-to-voice',voiceStep:1,view:'input',resultKind:null,voiceInput:null,voiceResult:null,audioResult:null,srtResult:null,translationDirection:'MY_TO_CN',translationResult:null,mediaOutput:'text',srtSource:null,transSource:null,processingState:null,errorState:null,source:'ideas'},inputs:{tts:payload,speaking:'',voice:'Kore',instruction:'',audience:'လူတိုင်း',srt:''},mediaAudio:{base64:'',mime:'',fileName:''},translation:'',ideaHandoff:fullPayload}};
- return null;
-}
 function handoffIdea(index,studio){
  var idea=generated[index];if(!idea){showStatus('Idea မရှိပါ။',true);return}
  var target=TARGET_STUDIOS.find(function(s){return s.id===studio});if(!target||target.transport==='none')return;
@@ -181,14 +169,16 @@ function handoffIdea(index,studio){
   return;
  }
  if(!window.AICS_STUDIO_DRAFTS){showStatus('Studio Draft IndexedDB မရရှိပါ။ Page ကို ပြန်ဖွင့်ပြီး စမ်းပါ။',true);return}
+ var adapter=getIdeaDraftAdapter(studio);
+ if(!adapter){showStatus('ဒီ Studio အတွက် Draft ပုံစံ မသတ်မှတ်ရသေးပါ။',true);return}
  var btns=document.querySelectorAll('[data-handoff="'+index+'"]');
  btns.forEach(function(btn){if(btn.getAttribute('data-studio')===studio)btn.disabled=true;});
  window.AICS_STUDIO_DRAFTS.load(studio).then(function(existing){
-  var hasLegacy=targetLegacyDraftExists(studio);
+  var hasLegacy=false;try{hasLegacy=adapter.legacyDraftKeys.some(function(key){return !!localStorage.getItem(key);})}catch(e){hasLegacy=true;}
   if((existing&&existing.data)||hasLegacy){
    if(!confirm(target.label+' Studio မှာ Draft ရှိပြီးသားပါ။ ဒီ Idea နဲ့ အစားထိုးမှာ သေချာပါသလား?\\n\\nCancel လုပ်လျှင် မူလ Draft ကို မပြောင်းပါ။'))return false;
   }
-  var draft=makeTargetDraft(studio,idea,payload,fullPayload);
+  var draft=adapter.build({payload:payload,fullPayload:fullPayload,now:new Date().toISOString()});
   if(!draft)throw new Error('unsupported_studio');
   return window.AICS_STUDIO_DRAFTS.save(studio,draft).then(function(){
    showStatus('Idea ကို '+target.label+' Studio ရဲ့ IndexedDB Draft ထဲ ပို့ပြီးပါပြီ။');
