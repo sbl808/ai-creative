@@ -1,4 +1,4 @@
-import { BACKUP_FORMAT_ID, BACKUP_EXPORT_VERSION, BACKUP_STORE_NAMES } from './format.js';
+import { BACKUP_FORMAT_ID, BACKUP_EXPORT_VERSION, BACKUP_EXPORT_VERSION_WITH_MODELS, BACKUP_MODELS_STORE_NAMES, BACKUP_STORE_NAMES } from './format.js';
 import { STORAGE_SCHEMA_VERSION } from '../schema/version.js';
 
 export const BACKUP_MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -8,8 +8,10 @@ export const BACKUP_MAX_JSON_DEPTH = 64;
 function installBackupValidator(target, config) {
   var formatId = config.formatId;
   var exportVersion = config.exportVersion;
+  var exportVersionWithModels = config.exportVersionWithModels;
   var schemaVersion = config.schemaVersion;
   var storeNames = config.storeNames;
+  var modelStoreNames = config.modelStoreNames;
   var maxBytes = config.maxBytes;
   var maxNodes = config.maxNodes;
   var maxDepth = config.maxDepth;
@@ -182,14 +184,17 @@ function installBackupValidator(target, config) {
     }
 
     var allowedTopLevel = {
-      format: true, exportVersion: true, schemaVersion: true, exportedAt: true, stores: true
+      format: true, exportVersion: true, schemaVersion: true, exportedAt: true, stores: true, models: true
     };
     var topKeys = Object.keys(envelope);
     for (var i = 0; i < topKeys.length; i++) {
       if (!allowedTopLevel[topKeys[i]]) throw fail('backup_unknown_field');
     }
     if (envelope.format !== formatId) throw fail('backup_format_unsupported');
-    if (envelope.exportVersion !== exportVersion) throw fail('backup_export_version_unsupported');
+    var supportsModels = exportVersionWithModels;
+    if (envelope.exportVersion !== exportVersion && envelope.exportVersion !== supportsModels) {
+      throw fail('backup_export_version_unsupported');
+    }
     if (![schemaVersion, 9, 8, 7, 6, 5].includes(envelope.schemaVersion)) {
       throw fail('backup_schema_version_unsupported');
     }
@@ -216,6 +221,32 @@ function installBackupValidator(target, config) {
     }
     for (var k = 0; k < storeKeys.length; k++) {
       if (storeNames.indexOf(storeKeys[k]) === -1) throw fail('backup_unknown_store');
+    }
+
+    if (hasOwn(envelope, 'models')) {
+      if (envelope.exportVersion !== supportsModels) throw fail('backup_invalid_stores');
+      var models = envelope.models;
+      if (!isObject(models)) throw fail('backup_invalid_stores');
+      for (var m = 0; m < modelStoreNames.length; m++) {
+        var modelName = modelStoreNames[m];
+        if (!hasOwn(models, modelName) || !Array.isArray(models[modelName])) {
+          throw fail('backup_invalid_stores');
+        }
+        var modelRecords = models[modelName];
+        for (var r = 0; r < modelRecords.length; r++) {
+          var modelRecord = modelRecords[r];
+          if (!isObject(modelRecord) || typeof modelRecord.id !== 'string' || !modelRecord.id) {
+            throw fail('backup_invalid_record');
+          }
+          if (modelRecord.ownerId !== expectedOwnerId) throw fail('backup_owner_mismatch');
+        }
+      }
+      var extraModelKeys = Object.keys(models);
+      for (var e = 0; e < extraModelKeys.length; e++) {
+        if (modelStoreNames.indexOf(extraModelKeys[e]) === -1) throw fail('backup_unknown_store');
+      }
+    } else if (envelope.exportVersion === supportsModels) {
+      throw fail('backup_export_version_unsupported');
     }
 
     scanJson(envelope, 0, { count: 0 });
@@ -325,8 +356,10 @@ function installBackupValidator(target, config) {
 const VALIDATOR_CONFIG = Object.freeze({
   formatId: BACKUP_FORMAT_ID,
   exportVersion: BACKUP_EXPORT_VERSION,
+  exportVersionWithModels: BACKUP_EXPORT_VERSION_WITH_MODELS,
   schemaVersion: STORAGE_SCHEMA_VERSION,
   storeNames: BACKUP_STORE_NAMES,
+  modelStoreNames: BACKUP_MODELS_STORE_NAMES,
   maxBytes: BACKUP_MAX_FILE_BYTES,
   maxNodes: BACKUP_MAX_JSON_NODES,
   maxDepth: BACKUP_MAX_JSON_DEPTH
