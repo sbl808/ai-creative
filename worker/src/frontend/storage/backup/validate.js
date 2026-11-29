@@ -203,6 +203,7 @@ function installBackupValidator(target, config) {
 
     var storeKeys = Object.keys(envelope.stores);
     var requiredStoreNames = storeNames.filter(function (name) {
+      if (envelope.schemaVersion < 6 && name === 'ideas') return false;
       if (envelope.schemaVersion < 7 && name === 'media_assets') return false;
       if (envelope.schemaVersion < 8 && name === 'user_settings') return false;
       return true;
