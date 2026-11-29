@@ -111,9 +111,10 @@ export const STUDIO_MODEL_STAGES = {
     m3: { enabled: false, outputKind: 'subtitle_production_plan' },
   },
   shop: {
-    m1: { enabled: false, outputKind: 'product_brief' },
-    m2: { enabled: false, outputKind: 'shop_script' },
-    m3: { enabled: false, outputKind: 'video_plan_v1' },
+    // Phase 8 rollout: Shop joins the 3-model flow (video plan branch).
+    m1: { enabled: true, outputKind: 'product_brief' },
+    m2: { enabled: true, outputKind: 'shop_script' },
+    m3: { enabled: true, outputKind: 'video_plan_v1' },
   },
 };
 
