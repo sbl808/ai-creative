@@ -33,11 +33,11 @@ test('existing Story UI order is unchanged (pilot script appended last)', () => 
   }
 });
 
-test('story, content, short and shop have model stages enabled', () => {
+test('story, content, short, shop and image have model stages enabled', () => {
   for (const studioId of Object.keys(STUDIO_MODEL_STAGES)) {
     const stages = getStudioModelStages(studioId);
     for (const modelId of ['m1', 'm2', 'm3']) {
-      const expected = ['story', 'content', 'short', 'shop'].includes(studioId);
+      const expected = ['story', 'content', 'short', 'shop', 'image'].includes(studioId);
       assert.equal(stages[modelId].enabled, expected, `${studioId}.${modelId}`);
     }
   }
