@@ -101,6 +101,37 @@ window.AICS_CREATIONS = {
 };
 `;
 
+// Phase 9 — cookie-first session bridge (additive, behaviour-preserving for now).
+// It only records session state and guarantees same-origin cookies on fetch; it never
+// removes the existing localStorage token path, so login/logout keep working.
+const SESSION_COOKIE_SCRIPT = String.raw`(function () {
+  if (window.AICS_SESSION_COOKIE) return;
+  window.AICS_SESSION_COOKIE = {
+    name: 'aics_session',
+    hasCookie: function () {
+      try { return document.cookie.split(';').some(function (p) { return p.trim().indexOf('aics_session=') === 0; }); } catch (e) { return false; }
+    },
+    hint: function () {
+      try { return localStorage.getItem('aics_session_hint') || ''; } catch (e) { return ''; }
+    },
+    remember: function (expiresAt) {
+      try { localStorage.setItem('aics_session_hint', String(expiresAt || '')); } catch (e) {}
+    },
+    clear: function () {
+      try { localStorage.removeItem('aics_session_hint'); } catch (e) {}
+    }
+  };
+  var originalFetch = window.fetch && window.fetch.bind(window);
+  if (!originalFetch || originalFetch.__aicsCookieFirst) return;
+  var wrapped = function (url, init) {
+    var next = Object.assign({}, init || {});
+    if (!next.credentials) next.credentials = 'same-origin';
+    return originalFetch(url, next);
+  };
+  wrapped.__aicsCookieFirst = true;
+  window.fetch = wrapped;
+})();`;
+
 export function clientStorageScript() {
   return [
     databaseScript(),
@@ -128,6 +159,7 @@ export function clientStorageScript() {
     backupImportScript(),
     backupRestoreScript(),
     storageStatusScript(),
-    storagePersistScript()
+    storagePersistScript(),
+    SESSION_COOKIE_SCRIPT
   ].join('\n');
 }
