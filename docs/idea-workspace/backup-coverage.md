@@ -40,16 +40,26 @@ Compatibility guarantees:
 Verification: `indexeddb-backup-format`, `-validation`, `-export`, `-restore`,
 `idea-backup-contract`, `idea-backup-models` all pass.
 
-## Gap 2 — schemaVersion 5 without `ideas` (OPEN)
+## Gap 2 — schemaVersion 5 without `ideas` (FIXED)
 
-`validate.js` accepts `schemaVersion` 5–9, but its required-store filter only
-exempts `media_assets` (<7) and `user_settings` (<8). A genuine v5 envelope
-(which has no `ideas` store) is rejected with `backup_invalid_stores`. This is a
-legacy-restore regression, not an Idea Workspace feature.
+`worker/src/frontend/storage/schema/migrations.js` is authoritative here:
+v4 creates the core stores, **v5 adds `drafts`**, **v6 adds `ideas`**, v7
+`media_assets`, v8 `user_settings`.
 
-Fix direction: exempt `ideas` and `drafts` for `schemaVersion < 6`, and add a
-v5 fixture to the backup contract test.
+`validate.js` accepted `schemaVersion` 5–9 but required `ideas` for every
+version, so a genuine v5 envelope was rejected with `backup_invalid_stores`.
+The required-store filter now includes:
+
+```js
+if (envelope.schemaVersion < 6 && name === 'ideas') return false;
+```
+
+`scripts/idea-backup-contract-test.mjs` again covers the real v5 case (all stores
+minus `ideas`, `schemaVersion: 5`, must validate) alongside the v9 case that
+must still reject a missing `ideas` store.
 
 ## Status
 
-Gap 1 fixed on `feature/idea-workspace-entry`. Gap 2 open, documented only.
+Both gaps are fixed on `feature/idea-workspace-entry`. Remaining follow-up:
+a browser smoke test of export → restore with the models DB populated
+`(မစစ်ရသေး)`.
