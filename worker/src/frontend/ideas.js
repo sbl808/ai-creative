@@ -52,8 +52,10 @@ button{border:0;border-radius:10px;padding:10px 15px;font:inherit;font-weight:70
 ${ideaWizardStyle()}
 @media(max-width:760px){.grid,.ideas{grid-template-columns:1fr}.hero h1{font-size:23px}}
 </style></head><body>
+<div class="aics-app" id="aicsApp">
+<div class="layout">
 ${renderSidebar('ideas')}
-<main>
+<main class="main-content aics-main">
 <header class="hero"><h1>💡 Idea Workspace</h1><p class="muted">Brief တစ်ခုမှ Idea ၃ ခု ထုတ်ပြီး ကိုယ့် Browser ထဲမှာ သီးခြားသိမ်းထားပါ။ Idea များကို Server/D1 တွင် မသိမ်းပါ။</p></header>
 <section class="panel" id="ideaWizard"><h2>Idea Brief <span class="wizard-count" id="wizardCount">1 / 4</span></h2>
 <p class="wizard-label" id="wizardLabel"></p><div class="wizard-track"><i id="wizardFill"></i></div>
@@ -210,4 +212,7 @@ renderSaved();
 </script>
 <script>
 ${legacyIdeaMigrationScript()}
-</script></body></html>`;
+</script>
+</div>
+</div>
+</body></html>`;

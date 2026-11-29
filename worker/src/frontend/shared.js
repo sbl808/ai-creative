@@ -9,6 +9,7 @@
 import { listEnabledStudios, SITE_LINKS } from '../config/studios.js';
 import { AICS_RESULT_BOX_CSS, AICS_RESULT_BOX_SCRIPT, AICS_STREAM_SCRIPT } from './shared-ui.js';
 import { AICS_DESIGN_SYSTEM_CSS, AICS_STUDIO_UI_CSS } from './design-system.js';
+import { IDEA_ENTRY_LABELS } from './ideas/entry.js';
 import { clientStorageScript } from './storage/client-storage.js';
 import { i18nRuntimeScript } from './i18n/runtime.js';
 
@@ -69,6 +70,16 @@ function myWorkLinks(activeId) {
   return '<a class="nav-item' + historyActive + '" href="/app/history"><span class="nav-icon-circle">' + shellIcon('history') + '</span><span class="nav-text" data-i18n="nav.history">History</span></a>';
 }
 
+// ---- Idea Workspace nav entry (Creative Entry Point, not an eighth Studio) ----
+// Rendered server-side so every shell shows it; the client injector in
+// ideas/entry.js then finds it already present and does nothing.
+function ideaNavLink(activeId) {
+  const active = activeId === 'ideas' ? ' active' : '';
+  return '<a class="nav-item' + active + '" href="/app/ideas" data-ideas-nav="true">' +
+    '<span class="nav-icon-circle">\uD83D\uDCA1</span>' +
+    '<span class="nav-text">' + escapeHtml(IDEA_ENTRY_LABELS.nav) + '</span></a>';
+}
+
 // ---- App Shell Sidebar (Home / Creations ပုံစံ — Hamburger + Backdrop + Brand) ----
 function appShellSidebar(activeId) {
   const homeActive = activeId === 'home' ? ' active' : '';
@@ -77,6 +88,7 @@ function appShellSidebar(activeId) {
     '<nav class="sidebar" id="sidebar">\n' +
     '  <div class="sidebar-nav">\n' +
     '  <a class="nav-item' + homeActive + '" href="/app"><span class="nav-icon-circle">' + shellIcon('home') + '</span><span class="nav-text" data-i18n="nav.home">ပင်မ</span></a>\n' +
+    '  ' + ideaNavLink(activeId) + '\n' +
     '  <div class="nav-label" data-i18n="nav.studios">STUDIOS</div>\n' +
     '  ' + studioLinks(activeId) + '\n' +
     '  <div class="nav-label" data-i18n="nav.myWork">MY WORK</div>\n' +
@@ -112,6 +124,7 @@ function studioPageSidebar(activeId) {
     '<div class="sidebar" id="sidebar">\n' +
     '  <div class="sidebar-nav">\n' +
     '  <a class="nav-item' + homeActive + '" href="/app"><span class="nav-icon-circle">' + shellIcon('home') + '</span><span class="nav-text" data-i18n="nav.home">ပင်မ</span></a>\n' +
+    '  ' + ideaNavLink(activeId) + '\n' +
     '  <div class="nav-label" data-i18n="nav.studios">STUDIOS</div>\n' +
     '  ' + studioLinks(activeId) + '\n' +
     '  <div class="nav-label" data-i18n="nav.myWork">MY WORK</div>\n' +
