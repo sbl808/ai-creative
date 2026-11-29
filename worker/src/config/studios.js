@@ -78,9 +78,10 @@ export const STUDIO_REGISTRY = {
 // Studio တစ်ခုချင်းစီတွင် true ပြောင်းရုံဖြင့် Model 1/2/3 ပေါ်လာမည်။
 export const STUDIO_MODEL_STAGES = {
   story: {
-    m1: { enabled: false, outputKind: 'story_brief' },
-    m2: { enabled: false, outputKind: 'story_script' },
-    m3: { enabled: false, outputKind: 'video_plan_v1' },
+    // Phase 6 pilot: Story is the only studio with the 3-model flow switched on.
+    m1: { enabled: true, outputKind: 'story_brief' },
+    m2: { enabled: true, outputKind: 'story_script' },
+    m3: { enabled: true, outputKind: 'video_plan_v1' },
   },
   content: {
     m1: { enabled: false, outputKind: 'content_brief' },
@@ -118,7 +119,7 @@ export function getStudioModelStages(id) {
   return STUDIO_MODEL_STAGES[id] || null;
 }
 
-// Sidebar တွင် ပြသမည့် Studio အစဉ်
+// Sidebar တွင် ပြသမည့် Studio အစဥ်
 export const STUDIO_ORDER = ['story', 'content', 'short', 'image', 'voice', 'subtitle', 'shop'];
 
 // Site Links — Telegram / Facebook (တစ်နေရာတည်းမှ ပြင်နိုင်ရန်)
@@ -137,7 +138,7 @@ export function isStudioEnabled(id) {
   return !!(s && s.enabled);
 }
 
-// Enabled ဖြစ်သော Studio များကို အစဉ်လိုက် ပြန်ပေးသည်
+// Enabled ဖြစ်သော Studio များကို အစဥ်လိုက် ပြန်ပေးသည်
 export function listEnabledStudios() {
   return STUDIO_ORDER.map((id) => STUDIO_REGISTRY[id]).filter((s) => s && s.enabled);
 }
