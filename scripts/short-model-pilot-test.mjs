@@ -42,10 +42,10 @@ test('short gates: M1 → M2 → M3', () => {
   assert.ok(SHORT_MODEL_PILOT_SCRIPT.includes('markStale'));
 });
 
-test('story, content and short enabled; rest disabled', () => {
+test('story, content, short and shop enabled; rest disabled', () => {
   for (const studioId of Object.keys(STUDIO_MODEL_STAGES)) {
     const stages = getStudioModelStages(studioId);
-    const expected = ['story', 'content', 'short'].includes(studioId);
+    const expected = ['story', 'content', 'short', 'shop'].includes(studioId);
     for (const modelId of ['m1', 'm2', 'm3']) {
       assert.equal(stages[modelId].enabled, expected, `${studioId}.${modelId}`);
     }
