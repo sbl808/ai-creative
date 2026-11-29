@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIdeasOutput, validateIdeasBrief } from '../worker/src/core/ideas.js';
+import { IDEA_TARGETS, listHandoffTargetIds } from '../worker/src/frontend/ideas/targets.js';
 
 const brief = {
   idea: 'A local education channel',
@@ -34,10 +35,15 @@ assert.throws(() => parseIdeasOutput(JSON.stringify({ ideas: ideas.map((x) => ({
 
 const ideaUi = readFileSync(new URL('../worker/src/frontend/ideas.js', import.meta.url), 'utf8');
 const voiceActions = readFileSync(new URL('../worker/src/frontend/studios/voice/actions.js', import.meta.url), 'utf8');
-for (const studio of ['story', 'content', 'short', 'image', 'voice', 'shop']) {
-  assert.ok(ideaUi.includes("id:'" + studio + "'"), 'missing handoff target: ' + studio);
-}
-assert.match(ideaUi, /if\(\(existing&&existing\.data\)\|\|hasLegacy\)\{/, 'handoff must detect an existing IndexedDB or legacy draft');
+assert.deepEqual(
+  listHandoffTargetIds(),
+  ['story', 'content', 'short', 'image', 'voice', 'shop'],
+);
+assert.ok(IDEA_TARGETS.some((target) => target.id === 'subtitle' && target.transport === 'none'));
+assert.ok(ideaUi.includes('IDEA_PAGE_DATA'), 'handoff targets must come from the injected registry');
+assert.ok(!/var TARGET_STUDIOS=\[/.test(ideaUi), 'no second hardcoded target list');
+assert.match(ideaUi, /if\((
+existing&&existing\.data\)\|\|hasLegacy\)\{/, 'handoff must detect an existing IndexedDB or legacy draft');
 assert.match(ideaUi, /if\(!confirm\(/, 'handoff must ask before replacing an existing draft');
 assert.match(ideaUi, /Cancel လုပ်လျှင် မူလ Draft ကို မပြောင်းပါ/, 'handoff cancellation must preserve the existing draft');
 assert.match(ideaUi, /return false;/, 'handoff cancellation must stop the replacement');

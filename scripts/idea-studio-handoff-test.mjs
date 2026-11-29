@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { ideaTargetView } from '../worker/src/frontend/ideas/targets.js';
 
 const source = readFileSync(new URL('../worker/src/frontend/ideas.js', import.meta.url), 'utf8');
 const start = source.indexOf('var TARGET_STUDIOS=');
@@ -9,11 +10,14 @@ assert.ok(start >= 0 && end > start, 'Idea handoff functions must exist');
 const handoffSource = source.slice(start, end);
 
 const saved = {};
+const PAGE_DATA = ideaTargetView();
 const context = {
   generated: [{ title: 'Idea title', concept: 'Idea concept', hook: 'Idea hook', outline: 'Idea outline', suggestedStudio: 'Content' }],
   generatedBrief: { category: 'content', formData: { audience: 'လူငယ်', topic: 'စမ်းသပ်ချက်' } },
   makeResult: (idea) => ({ ...idea }),
+  PAGE_DATA,
   window: {
+    AICS_IDEA_PAGE_DATA: ideaTargetView(),
     AICS_STUDIO_DRAFTS: {
       load: async () => null,
       save: async (studio, draft) => { saved[studio] = draft; return true; }
@@ -56,6 +60,7 @@ assert.equal(saved.voice.data.state.source, 'ideas');
 assert.equal(context.location.href, '/app/shop/m1');
 
 const storyContext = {
+  PAGE_DATA,
   generated: context.generated,
   generatedBrief: context.generatedBrief,
   makeResult: context.makeResult,
