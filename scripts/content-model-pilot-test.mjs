@@ -42,10 +42,10 @@ test('content gates follow story semantics', () => {
   assert.ok(CONTENT_MODEL_PILOT_SCRIPT.includes('markStale'));
 });
 
-test('story, content, short, shop and image have model stages enabled', () => {
+test('pilot studios enabled, subtitle still disabled', () => {
   for (const studioId of Object.keys(STUDIO_MODEL_STAGES)) {
     const stages = getStudioModelStages(studioId);
-    const expected = ['story', 'content', 'short', 'shop', 'image'].includes(studioId);
+    const expected = studioId !== 'subtitle';
     for (const modelId of ['m1', 'm2', 'm3']) {
       assert.equal(stages[modelId].enabled, expected, `${studioId}.${modelId}`);
     }
