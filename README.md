@@ -2,13 +2,13 @@
 
 **Modular · Maintainable · Secure · Responsive · Admin-controlled**
 
-AI Creative Studio is a multi-studio content-creation app built with a Cloudflare Worker backend and D1 database configuration. The repository contains six studios: **Story, Content, Short, Image, Voice, and Shop**.
+AI Creative Studio is a multi-studio content-creation app built with a Cloudflare Worker backend and D1 database configuration. The repository contains seven studios: **Story, Content, Short, Image, Voice, Subtitle, and Shop**.
 
 > **Current environment status:** the repository is under development. D1 database IDs may still be placeholders, and a live Cloudflare D1 database or production deployment must not be assumed to exist. CI checks do not create a database, run remote migrations, or deploy the Worker.
 
 ## Features
 
-- **Six studios** with studio-specific frontend modules and backend business logic.
+- **Seven studios** with studio-specific frontend modules and backend business logic.
 - **Story 11-Layer Brain** with scoped CMS knowledge for Story types, visual styles, and video workflows (migration 014).
 - **Personal user system** with server-side authentication and per-user settings, projects, usage, and API-key records.
 - **Creations storage:** browser IndexedDB (`aics_creations_v1`); do not assume creations are backed up to D1.
@@ -57,6 +57,8 @@ The current `.github/workflows/ci.yml` defines these CI jobs:
 | Security contracts | `node --experimental-default-type=module scripts/security-tests.mjs` | Static/security contracts and isolated test fixtures |
 | Browser script static checks | `node --experimental-default-type=module scripts/check-browser-scripts.mjs` | Browser script syntax/contracts |
 | D1 migration schema contract (offline) | `python scripts/test-all-migrations.py` and `python scripts/test-api-test-limits-migration.py` | SQLite/offline migration checks; **not** a live D1 test |
+
+A second workflow, `.github/workflows/three-model-contracts.yml`, runs the Universal 3-Model contracts: `hardening-test`, `model-contract-test`, `model-route-test`, `production-plan-test`, and the per-studio pilot tests (`story`, `content`, `short`, `shop`, `image`, `voice`, `subtitle`). Subtitle's model stages stay disabled in `config/studios.js` while the pilot UI is present.
 
 Run the CI commands locally from the repository root:
 
