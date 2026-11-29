@@ -112,7 +112,8 @@ ${aicsResultLoadingHtml('storyLoading','AI ရေးသားနေသည်...'
 </div>`;
 
 // ============================================================
-// 3-Model pilot card script — appended after the existing steps only.
-const CONTENT_HTML = STEP1_HTML + STEP3_HTML + `<script>window.AICS_STORY_MODEL_PILOT=${STORY_MODEL_PILOT_ENABLED ? 'true' : 'false'};${MODEL_PILOT_SCRIPT}</script>`;
+// 3-Model pilot card script — appended after the existing steps only,
+// and executed on DOMContentLoaded so AICS_ARTIFACTS/AICS_MODEL_CLIENT exist.
+const CONTENT_HTML = STEP1_HTML + STEP3_HTML + `<script>window.AICS_STORY_MODEL_PILOT=${STORY_MODEL_PILOT_ENABLED ? 'true' : 'false'};document.addEventListener('DOMContentLoaded',function(){${MODEL_PILOT_SCRIPT}});</script>`;
 
 export { STEPS, CONTENT_HTML };
