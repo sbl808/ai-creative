@@ -96,9 +96,10 @@ export const STUDIO_MODEL_STAGES = {
     m3: { enabled: true, outputKind: 'video_plan_v1' },
   },
   image: {
-    m1: { enabled: false, outputKind: 'image_brief' },
-    m2: { enabled: false, outputKind: 'image_prompt_set' },
-    m3: { enabled: false, outputKind: 'image_production_plan' },
+    // Phase 8 rollout: Image uses a production plan as Model 3.
+    m1: { enabled: true, outputKind: 'image_brief' },
+    m2: { enabled: true, outputKind: 'image_prompt_set' },
+    m3: { enabled: true, outputKind: 'image_production_plan' },
   },
   voice: {
     m1: { enabled: false, outputKind: 'voice_brief' },
