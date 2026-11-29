@@ -7,6 +7,10 @@
 // scripts/verify-split.mjs).
 //
 // API contract unchanged: same routes, same HTML output, same responses.
+import { getStudio } from '../config/studios.js';
+import { getStudioModels } from '../models/registry.js';
+import { renderStagePage } from './models/stage-page.js';
+
 export const STUDIO_LOADERS = {
   story: () => import('./studios/story/page.js'),
   'story-video-plan': () => import('./studios/story-video-plan/page.js'),
@@ -33,4 +37,70 @@ export async function getStudioPage(slug) {
   if (!loader) return null;
   const mod = await loader();
   return (mod && mod.default) || null;
+}
+
+// ---- Stage pages (T3): /app/<studio>/<m1|m2|m3> -------------------------
+// Per-studio stage config is imported lazily, so a Studio without a stages.js
+// still serves a valid (generic) stage page. Studio-to-studio imports are
+// forbidden: each loader points only at that Studio's own folder.
+export const STAGE_KEYS = ['m1', 'm2', 'm3'];
+
+export const STAGE_CONFIG_LOADERS = {
+  story: () => import('./studios/story/stages.js'),
+  content: () => import('./studios/content/stages.js'),
+  short: () => import('./studios/short/stages.js'),
+  shop: () => import('./studios/shop/stages.js'),
+  image: () => import('./studios/image/stages.js'),
+  voice: () => import('./studios/voice/stages.js'),
+};
+
+// Per-studio browser handler (studio-owned). Absent studio → page still renders,
+// Generate simply reports that no handler is wired yet (no fake output).
+export const STAGE_HANDLER_LOADERS = {
+  story: () => import('./studios/story/stage-handler.js'),
+  content: () => import('./studios/content/stage-handler.js'),
+  short: () => import('./studios/short/stage-handler.js'),
+  shop: () => import('./studios/shop/stage-handler.js'),
+  image: () => import('./studios/image/stage-handler.js'),
+  voice: () => import('./studios/voice/stage-handler.js'),
+};
+
+/**
+ * Returns the stage page HTML for (studio, stage), or null when the stage key
+ * is unknown or the stage is switched off in the registry (no guessing).
+ */
+export async function getStagePage(slug, stage) {
+  const studio = getStudio(slug);
+  if (!studio) return null;
+  const stageKey = String(stage || '').toLowerCase();
+  if (STAGE_KEYS.indexOf(stageKey) === -1) return null;
+
+  const models = getStudioModels(slug);
+  const model = (models || []).find((entry) => entry.modelId === stageKey.toUpperCase());
+  if (!model || model.enabled !== true) return null;
+
+  const loader = STAGE_CONFIG_LOADERS[slug];
+  let config = null;
+  if (loader) {
+    const mod = await loader();
+    config = (mod && (mod.STAGES && mod.STAGES[stageKey])) || (mod && mod.default && mod.default[stageKey]) || null;
+  }
+
+  const handlerLoader = STAGE_HANDLER_LOADERS[slug];
+  let handlerScript = '';
+  if (handlerLoader) {
+    const handlerMod = await handlerLoader();
+    if (handlerMod && typeof handlerMod.stageHandlerScript === 'function') handlerScript = handlerMod.stageHandlerScript();
+  }
+
+  return renderStagePage({
+    studioId: slug,
+    studioName: studio.name,
+    stage: stageKey,
+    models,
+    config,
+    states: {},
+    stageRoutes: { home: studio.route },
+    handlerScript,
+  });
 }

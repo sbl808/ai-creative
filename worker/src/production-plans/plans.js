@@ -142,16 +142,16 @@ function countSrtCues(srt) {
 
 async function defaultExecute(planId, request, context) {
   if (planId === 'image') {
-    const { createSharedImageEngine } = await import('../../media-production/image/engine.js');
+    const { createSharedImageEngine } = await import('../media-production/image/engine.js');
     const engine = createSharedImageEngine();
     return engine(context.env, request, { apiKey: context.apiKey, plan: context.plan, model: context.model });
   }
   if (planId === 'voice') {
-    const { createSharedAudioEngine } = await import('../../media-production/audio/engine.js');
+    const { createSharedAudioEngine } = await import('../media-production/audio/engine.js');
     const engine = createSharedAudioEngine();
     return engine(context.env, request, { apiKey: context.apiKey, plan: context.plan, model: context.model });
   }
-  const { createSharedSrtEngine } = await import('../../media-production/srt/engine.js');
+  const { createSharedSrtEngine } = await import('../media-production/srt/engine.js');
   const engine = createSharedSrtEngine();
   return engine(context.env, request, { apiKey: context.apiKey, plan: context.plan, model: context.model, prompt: context.prompt });
 }

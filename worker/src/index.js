@@ -15,6 +15,7 @@ import { handleImageStudioRoutes } from './routes/studios/image.routes.js';
 import { handleVoiceStudioRoutes } from './routes/studios/voice.routes.js';
 import { handleSubtitleStudioRoutes } from './routes/studios/subtitle.routes.js';
 import { handleShopStudioRoutes } from './routes/studios/shop.routes.js';
+import { handleProductionPlanRoutes } from './routes/productionPlans.routes.js';
 import { enforceSharedAiRateLimit } from './middleware/requestGuards.js';
 import { buildHtmlSecurityHeaders, createCspNonce } from './middleware/securityHeaders.js';
 import { isApiRequestBodyTooLarge, buildCors, ndjsonResponse } from './platform/http/index.js';
@@ -41,7 +42,7 @@ import { getStudio } from './catalog/studios/index.js';
 import { APP_HTML } from './frontend/index.js';
 // V2 — Lazy Loading (rule 10): Studio page code ကို ထို Studio ဖွင့်မှသာ Load လုပ်သည်
 // (v1 က Studio 6 ခုလုံး၏ HTML ကို Worker boot တွင် အကုန် အဆင်သင့် လုပ်ထားသည်)
-import { getStudioPage } from './frontend/studioPages.js';
+import { getStudioPage, getStagePage } from './frontend/studioPages.js';
 import { CREATIONS_HTML } from './frontend/creations.js';
 import { HISTORY_HTML } from './frontend/history.js';
 import { IDEAS_HTML } from './frontend/ideas.js';
@@ -332,6 +333,37 @@ export default {
         if (g) return new Response(null, { status: 302, headers: { Location: g.redirect, ...(g.clear ? { 'Set-Cookie': clearSessionCookie() } : {}) } });
         return htmlPage(APP_HTML);
       }
+      // ===== Stage Pages (Phase B T4 — /app/<studio>/(m1|m2|m3)) =====
+      // Resolution order matters: a stage path must NOT fall into the Studio
+      // slug matcher below (there the last segment would read as a slug).
+      //   unknown studio / unknown stage → fall through → 404 STUDIO_NOT_FOUND
+      //   known but switched-off stage  → fall through → 404 (no guessing)
+      //   studio disabled by Admin      → friendly disabled page
+      if (path.startsWith('/app/')) {
+        const stageMatch = path.replace(/\/+$/, '').match(/^\/app\/([a-z0-9-]+)\/(m1|m2|m3)$/);
+        if (stageMatch) {
+          let stageHtml = null;
+          try {
+            stageHtml = await getStagePage(stageMatch[1], stageMatch[2]);
+          } catch (e) {
+            const errId = Math.random().toString(36).slice(2, 10);
+            try {
+              console.error('[AICS] stage page load failed ' + errId);
+            } catch (_) {}
+            return new Response('STAGE_PAGE_LOAD_FAILED', {
+              status: 500,
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            });
+          }
+          if (stageHtml) {
+            const g = await appSessionGuard(request, env, url.origin);
+            if (g) return new Response(null, { status: 302, headers: { Location: g.redirect, ...(g.clear ? { 'Set-Cookie': clearSessionCookie() } : {}) } });
+            const enabled = await isStudioEnabled(env, stageMatch[1]);
+            if (!enabled) return htmlPage(studioDisabledPage(stageMatch[1]));
+            return htmlPage(stageHtml);
+          }
+        }
+      }
       // ===== Studio Pages (Phase 4 — Registry + Admin ON/OFF နှင့် ချိတ်သည်) =====
       // Studio Disabled ဖြစ်ပါက Friendly Message ပြပြီး Access ပိတ်သည် (Rule 14 — Server-side)
       // Phase 7 — /app/ မဟုတ်သော Path (ဥပမာ /api/admin/studios/shop) ကို Studio Page နှင့် မရောမှတ်ရန် ပြင်သည်
@@ -442,6 +474,10 @@ export default {
 
       const genericStudioResponse = await handleGenericStudioRoute(request, env, cors, { bearer, verifyTokenSafe, json, resolvePlan, requireFeature, friendlyError, getStudio, isStudioEnabled });
       if (genericStudioResponse) return genericStudioResponse;
+
+      // Phase B T8 — production plan run endpoint (stub registered in T4).
+      const productionPlanResponse = await handleProductionPlanRoutes(request, env, cors, { bearer, verifyTokenSafe, json, friendlyError, readBody });
+      if (productionPlanResponse) return productionPlanResponse;
 
       // ===== Studio API — Disabled Studio ကို Server-side တွင် ပိတ်သည် (Rule 14) =====
       // UI တွင် ဖျောက်ထားရုံဖြင့် မရ — API ကိုယ်တိုင် စစ်ဆေးသည်

@@ -76,6 +76,22 @@ window.AICS_MODEL_CLIENT = {
     });
   },
 
+  cascadeStale: function (studioId, upstream) {
+    if (!upstream || !upstream.artifactId) return Promise.resolve([]);
+    return AICS_ARTIFACTS.list({ studioId: studioId, limit: 200 }).then(function (rows) {
+      var targets = (rows || []).filter(function (record) {
+        var ref = record.upstreamRef;
+        if (!ref || ref.artifactId !== upstream.artifactId) return false;
+        return ref.version !== upstream.version || ref.contentHash !== upstream.contentHash;
+      });
+      return Promise.all(targets.map(function (record) {
+        return AICS_ARTIFACTS.markStale(record.id || record.artifactId);
+      })).then(function () {
+        return targets.map(function (record) { return record.id || record.artifactId; });
+      });
+    });
+  },
+
   validateHandoff: function (input, token) {
     var body = {
       studioId: input.studioId,

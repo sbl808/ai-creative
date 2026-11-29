@@ -98,3 +98,19 @@ Legacy: `/api/studio/generate` (generic) remains for backward compatibility.
 - Every Studio page now shows an **AI Model** dropdown at the top (`#aiModelSel`, category = `text` for Story/Content/Short/Shop, `image` for Image, `voice` for Voice).
 - It is populated from `GET /api/ai-models?category=<cat>` (logged-in, plan-filtered) and remembers the user's choice in `localStorage.aics_default_model`.
 - The selected id is sent as `body.model` with every request; the server resolves the final model via `core/aiModels.js` (user choice → admin default → fallback).
+
+## Stage routes per Studio
+
+Every enabled Studio exposes `/app/<studio>/m1`, `/app/<studio>/m2` and `/app/<studio>/m3`. The page shell, gate and command bar are shared; fields, schema and prompt stay inside the Studio.
+
+| Studio | M1 fields source | M2 / M3 params | Handler wired |
+| --- | --- | --- | --- |
+| story | `studios/story/stages.js` | tone, length / style, workflow | yes (`stage-handler.js`) |
+| content | `studios/content/stages.js` | length, goal / video type, workflow | no |
+| short | `studios/short/stages.js` | duration / ratio | no |
+| shop | `studios/shop/stages.js` | length / video purpose, ratio, duration | no |
+| image | `studios/image/stages.js` | style / aspect, shot count | no |
+| voice | `studios/voice/stages.js` | speed / voice | no |
+| subtitle | registry only, `enabled: false` | — | no |
+
+Plans attach to M3 only: image → story/content/short/image/shop, voice → story/content/short/voice/shop, subtitle → story/content/short/subtitle/shop.
