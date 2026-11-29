@@ -1,5 +1,6 @@
-// Report-only for now: scripts/security-tests.mjs still pins this header name and
-// the next step (enforced mode) needs that 54KB suite updated in one verified pass.
+// Enforced since the CSP rollout in docs/idea-workspace/csp-rollout.md. Inline
+// style attributes stay allowed via style-src-attr until the legacy style="..."
+// attributes are converted to CSS classes.
 const HTML_CSP_DIRECTIVES = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -7,6 +8,7 @@ const HTML_CSP_DIRECTIVES = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "script-src-attr 'none'",
+  "style-src-attr 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
@@ -33,6 +35,6 @@ export function buildHtmlSecurityHeaders(nonce) {
   ]).join('; ');
 
   return {
-    'Content-Security-Policy-Report-Only': policy,
+    'Content-Security-Policy': policy,
   };
 }
