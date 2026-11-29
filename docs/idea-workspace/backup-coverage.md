@@ -3,45 +3,53 @@
 ## What the current backup covers
 
 `worker/src/frontend/storage/backup/format.js` exports nine stores from the
-main browser database only:
+main browser database:
 
 `creations, projects, studio_sessions, studio_handoffs, session_results, ideas,
 drafts, media_assets, user_settings`
 
-Ideas, studio drafts and handoffs are therefore already portable. That part is
-correct and covered by `scripts/idea-backup-contract-test.mjs`.
+Ideas, studio drafts and handoffs are portable and covered by
+`scripts/idea-backup-contract-test.mjs`.
 
-## Gap 1 — `aics_models_v1` is a second database
+## Gap 1 — `aics_models_v1` is a second database (FIXED)
 
-The models workspace opens its **own** IndexedDB (`aics_models_v1`, see
-`worker/src/frontend/storage/models.js`) holding `artifacts`, `approvals` and
-`plans`. Nothing in the backup pipeline opens that database, so a restore on a
-fresh browser loses those records while drafts and ideas survive.
+The models workspace opens its own IndexedDB (`aics_models_v1`, see
+`worker/src/frontend/storage/models.js`) holding `artifacts`,
+`artifact_approvals` and `production_plans`. The backup pipeline now covers it.
 
-Options considered:
+Implementation (Option A, additive, backward compatible):
 
-| Option | Shape | Cost | Risk |
-| --- | --- | --- | --- |
-| **A (recommended)** | `exportVersion: 2`, add optional `stores.models` with `{artifacts, approvals, plans}` | export opens a second DB; validate/restore gain an optional branch | Old v1 backups stay valid; new backups are strictly additive |
-| B | second file `aics-models-backup.json` | two files to keep in sync, two restore steps | Users can restore half a backup |
-| C | bump `schemaVersion` to 10 and make models required | forces every legacy envelope to be rejected | highest risk, no benefit |
+| File | Change |
+| --- | --- |
+| `backup/format.js` | `BACKUP_EXPORT_VERSION_WITH_MODELS = 2`, `BACKUP_MODELS_STORE_NAMES`, optional third argument `models` on `createBackupEnvelope()` |
+| `backup/export.js` | `readModels()` opens `aics_models_v1` with the same store/index schema as `models.js`, reads all rows, filters by `ownerId`, attaches `models` and switches to version 2 |
+| `backup/validate.js` | allows the top-level `models` key; version 2 requires it, version 1 must not carry it; every model record needs a string `id` and the caller's `ownerId` |
+| `backup/restore.js` | restores main stores first, then the models section in a second transaction; reports `modelsRestored / modelsRemoved / modelsAdded`, or fails `backup_restore_models_failed` |
+| `scripts/idea-backup-models-test.mjs` | envelope shape, version gating, foreign owner, missing id, unknown store |
 
-Recommendation: **A**. Keep `exportVersion: 1` working unchanged; only v2
-envelopes carry `stores.models`, and validate treats it as optional.
+Compatibility guarantees:
 
-## Gap 2 — schemaVersion 5 without `ideas`
+- A browser without the models DB still produces a version 1 envelope.
+- `exportVersion: 2` without a `models` section still fails with
+  `backup_export_version_unsupported`, so the existing validation suite keeps
+  its meaning.
+- `schemaVersion` is unchanged (9). No migration is required.
+- **No cross-database atomicity**: main data commits first. A models failure is
+  reported as a partial restore, never as success.
+
+Verification: `indexeddb-backup-format`, `-validation`, `-export`, `-restore`,
+`idea-backup-contract`, `idea-backup-models` all pass.
+
+## Gap 2 — schemaVersion 5 without `ideas` (OPEN)
 
 `validate.js` accepts `schemaVersion` 5–9, but its required-store filter only
 exempts `media_assets` (<7) and `user_settings` (<8). A genuine v5 envelope
-(which has no `ideas` store) is therefore rejected with
-`backup_invalid_stores`. This is a legacy-restore regression, not an Idea Workspace
-feature, so it is recorded here instead of being silently patched.
+(which has no `ideas` store) is rejected with `backup_invalid_stores`. This is a
+legacy-restore regression, not an Idea Workspace feature.
 
 Fix direction: exempt `ideas` and `drafts` for `schemaVersion < 6`, and add a
 v5 fixture to the backup contract test.
 
 ## Status
 
-Neither gap is fixed on `feature/idea-workspace-entry`. Both change restore
-semantics, so they wait for an explicit go-ahead (`ဆက်လုပ်ပါ: T7` plus the
-option letter).
+Gap 1 fixed on `feature/idea-workspace-entry`. Gap 2 open, documented only.
