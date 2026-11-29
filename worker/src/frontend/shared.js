@@ -891,6 +891,10 @@ export function renderStudioShell(opts) {
   const modelTask = opts.modelTask || '';
   const steps = opts.steps || [];
   const content = opts.content || '';
+  // Single injection point for the per-studio model-pilot bootstrap: the Studio
+  // passes the raw script, the shell wraps it once inside the work column.
+  const pilotScript = opts.pilotScript || '';
+  const pilotHtml = pilotScript ? '<script>' + pilotScript + '</script>\n' : '';
   const stepsJson = safeScriptJson(steps.map(function (s, i) {
     return { n: i + 1, label: s.label || 'Step ' + (i + 1), sub: s.sub || '', req: s.req || (i === 0 ? [] : [i]), lock: !!s.lock, loading: s.loading || '' };
   }));
@@ -910,7 +914,7 @@ export function renderStudioShell(opts) {
     '<div class="aics-stepper" id="aicsStepper"></div>\n' +
     '<div class="aics-grid">\n' +
     '<section class="aics-work aics-work-content" id="aicsWork">\n' +
-    content +
+    content + pilotHtml +
     '</section>\n' +
     '</div>\n' +
     '<div class="aics-actions">\n' +

@@ -2,7 +2,7 @@
 // Final HTML composition — head/CSS/body from story.js (v1) + browser <script> assembled
 // from the segment modules in the ORIGINAL source order. Byte-identical output vs v1.
 import { renderSidebar, sidebarScript, renderStudioShell, aicsResultLoadingHtml } from '../../shared.js';
-import { STEPS, CONTENT_HTML } from './ui.js';
+import { STEPS, CONTENT_HTML, STORY_PILOT_SCRIPT } from './ui.js';
 import { STATE_SCRIPT } from './state.js';
 import { CONSTANTS_SCRIPT } from './constants.js';
 import { HELPERS_SCRIPT } from './helpers.js';
@@ -210,6 +210,7 @@ ${renderStudioShell({
   modelCat: 'text',
   steps: STEPS,
   content: CONTENT_HTML,
+  pilotScript: STORY_PILOT_SCRIPT,
 })}
 ${sidebarScript()}
 <style>
