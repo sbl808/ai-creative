@@ -27,10 +27,14 @@ window.AICS_IDEAS = {
     try { ownerId = __aicsRequireUserId(); __aicsValidateIdea(input); }
     catch (error) { return Promise.reject(error); }
     var now = new Date().toISOString();
+    var status = input.status === 'approved' ? 'approved' : 'draft';
+    if (input.status !== undefined && input.status !== status) {
+      return Promise.reject(__aicsStorageError('invalid_idea_status'));
+    }
     var record = {
       id: __aicsIdeaId(), ownerId: ownerId, recordVersion: 1,
       category: String(input.category), fields: input.fields, result: input.result,
-      isFavorite: input.isFavorite === true, createdAt: now, updatedAt: now
+      status: status, isFavorite: input.isFavorite === true, createdAt: now, updatedAt: now
     };
     if (input.legacySourceId) record.legacySourceId = String(input.legacySourceId);
     return __aicsDbOpen().then(function (db) {
@@ -77,6 +81,12 @@ window.AICS_IDEAS = {
       }
       if (Object.prototype.hasOwnProperty.call(changes, 'isFavorite')) {
         record.isFavorite = changes.isFavorite === true;
+      }
+      if (Object.prototype.hasOwnProperty.call(changes, 'status')) {
+        if (changes.status !== 'draft' && changes.status !== 'approved') {
+          throw __aicsStorageError('invalid_idea_status');
+        }
+        record.status = changes.status;
       }
       record.updatedAt = new Date().toISOString();
       store.put(record);
