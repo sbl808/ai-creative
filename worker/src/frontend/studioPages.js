@@ -49,6 +49,12 @@ export const STAGE_CONFIG_LOADERS = {
   story: () => import('./studios/story/stages.js'),
 };
 
+// Per-studio browser handler (studio-owned). Absent studio → page still renders,
+// Generate simply reports that no handler is wired yet (no fake output).
+export const STAGE_HANDLER_LOADERS = {
+  story: () => import('./studios/story/stage-handler.js'),
+};
+
 /**
  * Returns the stage page HTML for (studio, stage), or null when the stage key
  * is unknown or the stage is switched off in the registry (no guessing).
@@ -70,6 +76,13 @@ export async function getStagePage(slug, stage) {
     config = (mod && (mod.STAGES && mod.STAGES[stageKey])) || (mod && mod.default && mod.default[stageKey]) || null;
   }
 
+  const handlerLoader = STAGE_HANDLER_LOADERS[slug];
+  let handlerScript = '';
+  if (handlerLoader) {
+    const handlerMod = await handlerLoader();
+    if (handlerMod && typeof handlerMod.stageHandlerScript === 'function') handlerScript = handlerMod.stageHandlerScript();
+  }
+
   return renderStagePage({
     studioId: slug,
     studioName: studio.name,
@@ -78,5 +91,6 @@ export async function getStagePage(slug, stage) {
     config,
     states: {},
     stageRoutes: { home: studio.route },
+    handlerScript,
   });
 }

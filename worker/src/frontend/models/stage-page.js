@@ -38,7 +38,7 @@ function escapeHtml(value) {
  * }
  */
 export function renderStagePage({
-  studioId, studioName, stage, models, config, states, plans, stageRoutes,
+  studioId, studioName, stage, models, config, states, plans, stageRoutes, handlerScript,
 }) {
   const cfg = config || {};
   const modelId = String(stage || '').toUpperCase();
@@ -85,6 +85,6 @@ export function renderStagePage({
     + escapeHtml(studioName || studioId) + '</span></div></header>'
     + '<div class="layout">' + renderSidebar(studioId, { variant: 'studio' })
     + '<main class="main aics-main">' + body + '</main></div></div>\n'
-    + '<script>' + modelsStorageScript() + modelClientScript() + planClientScript() + stageUiScript() + '</script>\n'
+    + '<script>' + modelsStorageScript() + modelClientScript() + planClientScript() + String(handlerScript || '') + stageUiScript() + '</script>\n'
     + navScript + '\n</body>\n</html>';
 }
