@@ -182,7 +182,7 @@ ${renderSidebar('home',{variant:'studio'})}
     <span data-i18n="dashboard.recent.title">နောက်ဆုံးဖန်တီးထားသော Project များ</span>
     <span class="view-all" role="link" tabindex="0" aria-label="ဖန်တီးမှုအားလုံးကြည့်ရန်" data-i18n-aria-label="dashboard.aria.viewAll" data-home-action="navigate-creations" data-i18n="dashboard.recent.viewAll">အားလုံးကြည့်ရန် →</span>
   </div>
-  <div id="recentProjectsArea"><p style="color:var(--text3);" data-i18n="dashboard.loading">Loading...</p></div>
+  <div id="recentProjectsArea"><p  class="u-text-dim" data-i18n="dashboard.loading">Loading...</p></div>
 </main>
 </div>
 </div>
@@ -269,7 +269,7 @@ function closeFreeKeyGuide(){var m=document.getElementById('freeKeyModal');if(m)
 function showToast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(type?' '+type:'');setTimeout(function(){t.className='toast';},2500);}
 // (toggleSidebar / logout / setApiKey / TG-FB link များကို Shared Sidebar Script သို့ ရွှေ့ပြီးပါပြီ — Phase 2)
 if(!TOKEN){
-  document.querySelector('.main-content').innerHTML='<div style="padding:40px;text-align:center;"><h2 data-i18n="dashboard.login.required">🔒 ဆက်လက်အသုံးပြုရန် Login ဝင်ပါ</h2><p style="margin:16px 0;"><a href="/login" style="color:var(--cyan);text-decoration:underline;" data-i18n="dashboard.login.link">Login / Sign Up စာမျက်နှာသို့ သွားရန်</a></p></div>';if(window.AICS_I18N)window.AICS_I18N.applyDOM(document.querySelector('.main-content'));
+  document.querySelector('.main-content').innerHTML='<div  class="u-empty"><h2 data-i18n="dashboard.login.required">🔒 ဆက်လက်အသုံးပြုရန် Login ဝင်ပါ</h2><p  class="u-my-16"><a href="/login"  class="u-link-cyan" data-i18n="dashboard.login.link">Login / Sign Up စာမျက်နှာသို့ သွားရန်</a></p></div>';if(window.AICS_I18N)window.AICS_I18N.applyDOM(document.querySelector('.main-content'));
 }else{
   // Phase 13 — Option 2: Recent များကို Browser IndexedDB မှ ဖတ်သည်
   AICS_CREATIONS.list().then(function(items){

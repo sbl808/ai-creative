@@ -111,11 +111,11 @@ ${renderSidebar('creations',{variant:'studio'})}
   <h1 class="page-title">📁 My Creations</h1>
   <p class="page-subtitle">သင် Save လုပ်ထားသော AI Result များ — ဒီ Data ကို သင့်ဘရောက်ဆာထဲမှာသာ သိမ်းထားပါသည်။ Server ပေါ် မတင်ပါ။ (Phase 13 — Option 2)</p>
   <div id="loadingState" class="loading-state" role="status" aria-live="polite">Loading...</div>
-  <div id="emptyState" class="empty-state" role="status" aria-live="polite" style="display:none;">
+  <div id="emptyState" class="empty-state u-hidden" role="status" aria-live=ay:none;">
     📭 Save ထားသော Creation များ မရှိသေးပါ။<br>
     Studio တစ်ခုခုမှာ Generate လုပ်ပြီး "ဖန်တီးမှုသိမ်းပါ" နှိပ်ကြည့်ပါ။
   </div>
-  <div id="toolbar" class="toolbar" style="display:none;">
+  <div id="toolbar" class="toolbar uay:none;">
     <input id="searchInput" class="search-input" type="search" aria-label="ဖန်တီးမှုများကို ခေါင်းစဉ် သို့မဟုတ် အကြောင်းအရာဖြင့် ရှာရန်" placeholder="ရှာဖွေရန် (ခေါင်းစဉ် / အကြောင်းအရာ)..." data-creations-filter="search">
     <select id="filterSelect" class="select" aria-label="ဖန်တီးမှုအမျိုးအစား စစ်ထုတ်ရန်" data-creations-filter="select">
       <option value="ALL">အားလုံး</option>
@@ -133,7 +133,7 @@ ${renderSidebar('creations',{variant:'studio'})}
     </select>
   </div>
   <div id="countInfo" class="count-info" aria-live="polite"></div>
-  <div id="noMatch" class="empty-state" style="display:none;">🔍 ရှာလို့ မတွေ့ပါ။</div>
+  <div id="noMatch" class="empty-state uay:none;">🔍 ရှာလို့ မတွေ့ပါ။</div>
   <div id="creationsList"></div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -166,7 +166,7 @@ function showToast(msg,type){var t=document.getElementById('toast');t.textConten
 function escapeHtml(text){var div=document.createElement('div');div.innerText=text;return div.innerHTML;}
 var allItems=[];
 if(!TOKEN){
-  document.querySelector('.main-content').innerHTML='<div style="padding:40px;text-align:center;"><h2>🔒 Login လိုအပ်ပါသည်</h2><p style="margin:16px 0;"><a href="/login" style="text-decoration:underline;">Login / Sign Up သို့ သွားရန်</a></p></div>';
+  document.querySelector('.main-content').innerHTML='<div  class="u-empty"><h2>🔒 Login လိုအပ်ပါသည်</h2><p  class="u-my-16"><a href="/login"  class="u-underline">Login / Sign Up သို့ သွားရန်</a></p></div>';
 }else{
   loadCreations();
 }

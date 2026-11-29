@@ -132,7 +132,7 @@ function openBranch(kind){
   if(kind==='video'){
     videoState.content=content;
     var vt=document.getElementById('videoContentText'); if(vt){vt.value=content;autoGrow(vt);}
-    var vp=document.getElementById('videoContentPreview'); if(vp){vp.textContent=content;vp.style.display='';}
+    var vp=document.getElementById('videoContentPreview'); if(vp){vp.textContent=content;vp.style.display='block';}
     csSetMode('video');
     csGoForce(12);
   }else if(kind==='audio'){
@@ -140,7 +140,7 @@ function openBranch(kind){
     // Voice Studio ကို ပြောင်းမသွားတော့ဘဲ ဤ Studio ထဲမှာပဲ ဆက်လုပ်သည်။
     // Copy/paste မလိုအပ် — နောက်ဆုံး edit လုပ်ထားသော Content ကို Auto-fill လုပ်သည်။
     audioState.content=content;
-    var ap=document.getElementById('audioContentPreview'); if(ap){ap.textContent=content;ap.style.display='';}
+    var ap=document.getElementById('audioContentPreview'); if(ap){ap.textContent=content;ap.style.display='block';}
     var tt=document.getElementById('ttsText'); if(tt){tt.value=content;autoGrow(tt);}
     csSetMode('audio');
     csGoForce(22);

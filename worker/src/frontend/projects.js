@@ -58,7 +58,7 @@ ${renderSidebar('projects',{variant:'studio'})}
     <button class="btn btn-primary" data-project-action="create">➕ Project အသစ်</button>
   </div>
   <div id="loadingState" class="loading-state">Loading...</div>
-  <div id="emptyState" class="empty-state" style="display:none;">📭 Project များ မရှိသေးပါ — အထက်ပါ အကွက်တွင် အမည်ရိုက်၍ "Project အသစ်" နှိပ်ပါ။</div>
+  <div id="emptyState" class="empty-state uay:none;">📭 Project များ မရှိသေးပါ — အထက်ပါ အကွက်တွင် အမည်ရိုက်၍ "Project အသစ်" နှိပ်ပါ။</div>
   <div id="projectsList"></div>
 </main>
 </div>
@@ -86,7 +86,7 @@ function projectErrorMessage(error){
   return 'သိမ်းဆည်းမှု မအောင်မြင်ပါ။ Browser Storage ကို စစ်ဆေးပါ။';
 }
 if(!TOKEN){
-  document.querySelector('.main-content').innerHTML='<div style="padding:40px;text-align:center;"><h2>🔒 Login လိုအပ်ပါသည်</h2><p style="margin:16px 0;"><a href="/login" style="text-decoration:underline;">Login / Sign Up သို့ သွားရန်</a></p></div>';
+  document.querySelector('.main-content').innerHTML='<div  class="u-empty"><h2>🔒 Login လိုအပ်ပါသည်</h2><p  class="u-my-16"><a href="/login"  class="u-underline">Login / Sign Up သို့ သွားရန်</a></p></div>';
 }else{
   loadProjects();
 }

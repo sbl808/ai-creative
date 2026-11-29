@@ -60,6 +60,45 @@ button, .btn, [role="button"], .nav-item, .nav-btn, .side-btn {
     transition-duration: 0.01ms !important;
   }
 }
+/* --- CSP: inline style attributes replaced by utilities (see docs/idea-workspace/csp-style-attributes.md) --- */
+.aics-app .u-hidden { display: none !important; }
+.aics-app .u-justify-center { justify-content: center !important; }
+.aics-app .u-row { display: flex !important; gap: 8px !important; }
+.aics-app .u-row-between { display: flex !important; gap: 8px !important; align-items: center !important; justify-content: space-between !important; flex-wrap: wrap !important; }
+.aics-app .u-bar { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; align-items: center !important; justify-content: space-between !important; }
+.aics-app .u-toolbar { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 16px 0 24px !important; }
+.aics-app .u-stack { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+.aics-app .u-meta { font-size: 12px !important; opacity: .75 !important; }
+.aics-app .u-note { font-size: 13px !important; opacity: .8 !important; margin: 0 0 10px !important; }
+.aics-app .u-heading { font-size: 17px !important; margin-bottom: 8px !important; }
+.aics-app .u-heading-sm { font-size: 15px !important; margin: 18px 0 6px !important; }
+.aics-app .u-heading-sm-tight { font-size: 15px !important; margin-bottom: 6px !important; }
+.aics-app .u-text-dim { color: var(--text3) !important; }
+.aics-app .u-text-warning { color: var(--warning) !important; }
+.aics-app .u-link-cyan { color: var(--cyan) !important; text-decoration: underline !important; }
+.aics-app .u-underline { text-decoration: underline !important; }
+.aics-app .u-span-all { grid-column: 1 / -1 !important; }
+.aics-app .u-divider { height: 1px !important; background: var(--border) !important; margin: 24px 0 !important; }
+.aics-app .u-no-rule { border-top: none !important; padding-top: 0 !important; }
+.aics-app .u-empty { padding: 40px !important; text-align: center !important; }
+.aics-app .u-card-note { padding: 14px !important; border: 1px solid var(--border) !important; border-radius: 10px !important; background: var(--card2) !important; margin-top: 12px !important; }
+.aics-app .u-subtitle-input { display: block !important; width: 100% !important; max-width: 100% !important; min-height: 44px !important; padding: 10px 12px !important; border: 1px solid var(--subtitle-border-strong) !important; border-radius: 8px !important; background: var(--subtitle-subtle) !important; color: var(--subtitle-text) !important; font: inherit !important; }
+.aics-app .u-min-h-64 { min-height: 64px !important; }
+.aics-app .u-min-h-70 { min-height: 70px !important; }
+.aics-app .u-min-h-130 { min-height: 130px !important; }
+.aics-app .u-mt-2 { margin-top: 2px !important; }
+.aics-app .u-mt-4 { margin-top: 4px !important; }
+.aics-app .u-mt-8 { margin-top: 8px !important; }
+.aics-app .u-mt-10 { margin-top: 10px !important; }
+.aics-app .u-mt-12 { margin-top: 12px !important; }
+.aics-app .u-mt-14 { margin-top: 14px !important; }
+.aics-app .u-mt-18 { margin-top: 18px !important; }
+.aics-app .u-mb-0 { margin-bottom: 0 !important; }
+.aics-app .u-mb-12 { margin-bottom: 12px !important; }
+.aics-app .u-mb-14 { margin-bottom: 14px !important; }
+.aics-app .u-mb-18 { margin-bottom: 18px !important; }
+.aics-app .u-my-16 { margin: 16px 0 !important; }
+
 </style>`;
 
 // Studio-only visual contract. Injected only by renderSidebar({ variant: 'studio' })
