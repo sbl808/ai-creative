@@ -58,6 +58,11 @@ export const STAGE_CONFIG_LOADERS = {
 // Generate simply reports that no handler is wired yet (no fake output).
 export const STAGE_HANDLER_LOADERS = {
   story: () => import('./studios/story/stage-handler.js'),
+  content: () => import('./studios/content/stage-handler.js'),
+  short: () => import('./studios/short/stage-handler.js'),
+  shop: () => import('./studios/shop/stage-handler.js'),
+  image: () => import('./studios/image/stage-handler.js'),
+  voice: () => import('./studios/voice/stage-handler.js'),
 };
 
 /**
