@@ -31,8 +31,9 @@ var VOICE_REQUEST_ID=0;
 
 `;
 
-const PILOT_BOOTSTRAP = VOICE_MODEL_PILOT_ENABLED
+// Pilot bootstrap is handed to the shared shell (single injection point).
+export const PILOT_BOOTSTRAP = VOICE_MODEL_PILOT_ENABLED
   ? `window.AICS_VOICE_MODEL_PILOT=true;document.addEventListener('DOMContentLoaded',function(){${VOICE_MODEL_PILOT_SCRIPT}${PLAN_RECORDER_SCRIPT}});`
   : 'window.AICS_VOICE_MODEL_PILOT=false;';
 
-export const STATE_SCRIPT = BASE_STATE_SCRIPT + '\n' + PILOT_BOOTSTRAP + '\n';
+export const STATE_SCRIPT = BASE_STATE_SCRIPT;

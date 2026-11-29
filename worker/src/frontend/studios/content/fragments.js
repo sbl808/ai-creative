@@ -148,8 +148,9 @@ ${aicsResultLoadingHtml('audioLoading','AI က သင့်အတွက် အ�
 
 // 3-Model pilot card script — appended after the existing steps only, and
 // executed on DOMContentLoaded so model storage and page actions exist.
-const PILOT_HTML = `<script>window.AICS_CONTENT_MODEL_PILOT=${CONTENT_MODEL_PILOT_ENABLED ? 'true' : 'false'};document.addEventListener('DOMContentLoaded',function(){${CONTENT_MODEL_PILOT_SCRIPT}${PLAN_RECORDER_SCRIPT}});</script>`;
+// Pilot bootstrap is handed to the shared shell (single injection point).
+export const CONTENT_PILOT_BOOTSTRAP = `window.AICS_CONTENT_MODEL_PILOT=${CONTENT_MODEL_PILOT_ENABLED ? 'true' : 'false'};document.addEventListener('DOMContentLoaded',function(){${CONTENT_MODEL_PILOT_SCRIPT}${PLAN_RECORDER_SCRIPT}});`;
 
-const STEPS_HTML = STEP1_HTML + STEP3_HTML + STEP12_HTML + STEP14_HTML + STEP22_HTML + STEP24_HTML + PILOT_HTML;
+const STEPS_HTML = STEP1_HTML + STEP3_HTML + STEP12_HTML + STEP14_HTML + STEP22_HTML + STEP24_HTML;
 
 export { STEPS_HTML };

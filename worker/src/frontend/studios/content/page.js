@@ -3,7 +3,7 @@
 // from the segment modules in the ORIGINAL source order. Byte-identical output vs v1.
 import { renderSidebar, sidebarScript, renderStudioShell, aicsResultLoadingHtml } from '../../shared.js';
 import { STEPS } from './ui.js';
-import { STEPS_HTML } from './fragments.js';
+import { STEPS_HTML, CONTENT_PILOT_BOOTSTRAP } from './fragments.js';
 import { STATE_SCRIPT } from './state.js';
 import { CONSTANTS_SCRIPT } from './constants.js';
 import { HELPERS_SCRIPT } from './helpers.js';
@@ -139,6 +139,7 @@ ${renderStudioShell({
   modelCat: 'text',
   steps: STEPS,
   content: STEPS_HTML,
+  pilotScript: CONTENT_PILOT_BOOTSTRAP,
 })}
 ${sidebarScript()}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">&#9989; ကူးယူပြီးပါပြီ</div>
