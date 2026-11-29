@@ -217,8 +217,8 @@ console.log('\n--- B) HTML Content Security Policy rollout ---');
   check('CSP disallows inline script attributes in target policy', policy.includes("script-src-attr 'none'"));
   check('CSP disables object embeds and framing', policy.includes("object-src 'none'") && policy.includes("frame-ancestors 'none'"));
   const unsafeInlineDirectives = policy.split('; ').filter((directive) => directive.includes("'unsafe-inline'"));
-  check('CSP allows unsafe-inline only for style attributes',
-    unsafeInlineDirectives.every((directive) => directive.startsWith('style-src-attr ')));
+  check('CSP allows no unsafe-inline directive at all', unsafeInlineDirectives.length === 0);
+  check('CSP forbids inline style attributes', policy.includes("style-src-attr 'none'"));
   const nonceMatch = policy.match(/script-src 'self' 'nonce-([A-Za-z0-9+/]{22}==)'/);
   check('HTML CSP includes a valid per-response nonce', !!nonceMatch);
   check('CSP nonce is shared by script elements and styles',
