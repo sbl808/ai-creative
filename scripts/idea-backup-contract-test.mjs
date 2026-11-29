@@ -35,10 +35,12 @@ assert.equal(current.schemaVersion, STORAGE_SCHEMA_VERSION);
 assert.deepEqual(current.stores.ideas, [idea]);
 assert.equal(validateBackupEnvelope(current, 'owner-1').valid, true);
 
-// NOTE: a schemaVersion 5 envelope without an `ideas` store is rejected by
-// validate.js (the store filter does not exempt ideas for v5), so the historic
-// "v5 has no ideas" tolerance is not currently honoured — see
-// docs/idea-workspace/backup-coverage.md.
+// schemaVersion 5 predates the `ideas` store (migrations.js adds it at v6),
+// so a genuine v5 envelope must validate without it.
+const oldV5Stores = { ...current.stores };
+delete oldV5Stores.ideas;
+const oldV5 = { ...current, schemaVersion: 5, stores: oldV5Stores };
+assert.equal(validateBackupEnvelope(oldV5, 'owner-1').valid, true);
 
 const missingIdeasInV6 = { ...current, stores: { ...current.stores } };
 delete missingIdeasInV6.stores.ideas;
