@@ -4,6 +4,10 @@ import { STORY_VIDEO_PLAN_SESSION_SCRIPT } from './session.js';
 import { STORY_VIDEO_PLAN_STATE_SCRIPT } from './state.js';
 import { STORY_VIDEO_PLAN_ACTIONS_SCRIPT } from './actions.js';
 import { STORY_VIDEO_PLAN_CONTENT_HTML } from './ui.js';
+import { PLAN_RECORDER_SCRIPT } from '../../models/plan-recorder.js';
+import { getStudioModelStages } from '../../../config/studios.js';
+
+const STORY_MODEL_PILOT_ENABLED = !!(getStudioModelStages('story') && getStudioModelStages('story').m1.enabled);
 
 const PAGE_STYLES = `
 <style>
@@ -43,6 +47,8 @@ ${sidebarScript()}
 ${STORY_VIDEO_PLAN_SESSION_SCRIPT}
 ${STORY_VIDEO_PLAN_STATE_SCRIPT}
 ${STORY_VIDEO_PLAN_ACTIONS_SCRIPT}
+window.AICS_STORY_MODEL_PILOT=${STORY_MODEL_PILOT_ENABLED ? 'true' : 'false'};
+${PLAN_RECORDER_SCRIPT}
 (function(){
 
   document.addEventListener('input',function(event){

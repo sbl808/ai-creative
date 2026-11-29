@@ -6,12 +6,13 @@ All studios are declared in a single **registry**. Adding a new studio means add
 
 ```js
 const STUDIO_REGISTRY = {
-  story:   { id: 'story',   name: 'Story Studio',   nameMy: 'ဇာတ်လမ်း Studio',   icon: '📖', route: '/app/story',   component: 'StoryStudio',   enabled: true },
-  content: { id: 'content', name: 'Content Studio', nameMy: 'Content Studio',    icon: '✍️', route: '/app/content', component: 'ContentStudio', enabled: true },
-  short:   { id: 'short',   name: 'Short Studio',   nameMy: 'Short Studio',      icon: '🎬', route: '/app/short',   component: 'ShortStudio',   enabled: true },
-  image:   { id: 'image',   name: 'Image Studio',   nameMy: 'ပုံ Studio',         icon: '🎨', route: '/app/image',   component: 'ImageStudio',   enabled: true },
-  voice:   { id: 'voice',   name: 'Voice Studio',   nameMy: 'အသံ Studio',        icon: '🎙', route: '/app/voice',   component: 'VoiceStudio',   enabled: true },
-  shop:    { id: 'shop',    name: 'Shop Studio',    nameMy: 'ရောင်းချရေး Studio', icon: '🛒', route: '/app/shop',    component: 'ShopStudio',    enabled: true },
+  story:    { id: 'story',    name: 'Story Studio',    nameMy: 'ဇာတ်လမ်း Studio',   icon: '📖', route: '/app/story',    component: 'StoryStudio',    enabled: true },
+  content:  { id: 'content',  name: 'Content Studio',  nameMy: 'Content Studio',    icon: '✍️', route: '/app/content',  component: 'ContentStudio',  enabled: true },
+  short:    { id: 'short',    name: 'Short Studio',    nameMy: 'Short Studio',      icon: '🎬', route: '/app/short',    component: 'ShortStudio',    enabled: true },
+  image:    { id: 'image',    name: 'Image Studio',    nameMy: 'ပုံ Studio',         icon: '🎨', route: '/app/image',    component: 'ImageStudio',    enabled: true },
+  voice:    { id: 'voice',    name: 'Voice Studio',    nameMy: 'အသံ Studio',        icon: '🎙', route: '/app/voice',    component: 'VoiceStudio',    enabled: true },
+  subtitle: { id: 'subtitle', name: 'Subtitle Studio', nameMy: 'စာတန်းထိုး Studio',  icon: '💬', route: '/app/subtitle', component: 'SubtitleStudio', enabled: true },
+  shop:     { id: 'shop',     name: 'Shop Studio',     nameMy: 'ရောင်းချရေး Studio', icon: '🛒', route: '/app/shop',     component: 'ShopStudio',     enabled: true },
 };
 ```
 
@@ -38,6 +39,22 @@ A change to Story never touches Content, because they share **only** the generic
 
 Hiding in the UI is never the only control; the API enforces it too.
 
+## Universal 3-Model stages (Phase 0–9)
+
+`config/studios.js` → `STUDIO_MODEL_STAGES` maps every studio to **M1 (brief) / M2 (script) / M3 (production)** with an `enabled` flag and `outputKind`. Gate rule: M2 only after M1 is approved, M3 only after M2 is approved; an approved artifact is immutable and any upstream change marks downstream stale.
+
+| Studio | M1 | M2 | M3 |
+|---|---|---|---|
+| story | story_brief | story_script | video_plan_v1 |
+| content | content_brief | content_script | video_plan_v1 |
+| short | short_brief | short_script | video_plan_v1 |
+| shop | product_brief | shop_script | video_plan_v1 |
+| image | image_brief | image_prompt_set | image_production_plan |
+| voice | voice_brief | voice_script | voice_production_plan |
+| subtitle | subtitle_source | transcript_script | subtitle_production_plan |
+
+Subtitle's pilot UI is present (`frontend/studios/subtitle/model-pilot.js`) but its stage flags remain `enabled: false` until review.
+
 ## How to add a new studio (e.g. Music)
 
 1. Create `worker/src/studios/music.js` (business logic).
@@ -46,7 +63,7 @@ Hiding in the UI is never the only control; the API enforces it too.
 4. In `index.js`: add `/api/studio/music/*` routes (the existing disabled-studio regex already covers any registry id you add to the pattern).
 5. Add `music` to the studio-disabled regex if needed, and to Home quick-grid.
 
-Existing six studios are unaffected.
+Existing seven studios are unaffected.
 
 ## Studio endpoints (per studio)
 
@@ -57,6 +74,7 @@ Existing six studios are unaffected.
 | short | generate, revise, video, video-image |
 | image | prompt, ad-prompt, generate |
 | voice | tts, transcribe, srt, translate-srt |
+| subtitle | transcribe, srt, translate-srt (via shared media adapters) |
 | shop | content/generate, content/revise, video/generate, video-image |
 
 Legacy: `/api/studio/generate` (generic) remains for backward compatibility.
@@ -64,8 +82,8 @@ Legacy: `/api/studio/generate` (generic) remains for backward compatibility.
 ### Story Studio — 11-Layer Brain (v2.1)
 - **Story Engine** (`/generate`, `/revise`) — Story Type (1–5) အတိုင်း Free/Pro type-based logic ဆက် သုံးသည်; response `{ story, storyFacts }` (storyFacts additive — legacy `story` မပျက်)။
 - **Video Engine** (`/video`, `/video-image`) — **Feature-level PRO gate** (Story Type နှင့် သီးခြား)။ Body မှာ Visual Style + Video Workflow ကို configuration အဖြစ် ပို့သည်:
-  - `visualStyle` — `Realism` / `Anime` / `3D Animation` / `2D Illustration` / `Documentary` / `Film Noir` / `Fantasy` (video ဘယ်လိုမြင်ရမလဲ)
-  - `workflow` — `CINEMATIC_FEATURE` / `CHARACTER_FOCUS` / `DOCUMENTARY` / `EPISODIC_SERIES` / `NON_LINEAR_THRILLER` (video ကို ဘယ်လိုတည်ဆောက်မလဲ)
+  - `visualStyle` — `Realism` / `Anime` / `3D Animation` / `2D Illustration` / `Documentary` / `Film Noir` / `Fantasy` (video ဘယ်လိုမြင်ရမည်လဲ)
+  - `workflow` — `CINEMATIC_FEATURE` / `CHARACTER_FOCUS` / `DOCUMENTARY` / `EPISODIC_SERIES` / `NON_LINEAR_THRILLER` (video ကို ဘယ်လိုတည်ဆောက်မည်လဲ)
   - `storyFacts` — generate မှ ရလာသော structured facts (video-relevant သာ; မရှိလျှင် story text fallback)
 - **Backward compat** — `body.story` / `body.idea`, `body.type` (legacy CMS key), `body.videoType` (legacy) များကို ဆက် လက်ခံသည်။
 - **Brain CMS** — Admin → Brain CMS tab မှ GLOBAL_BRAIN / STORY_TYPES / STORY_VIDEO rows စီမံနိုင် (migration 014) — selected rows သာ AI context ထဲ ဝင်သည် (Knowledge Isolation)။
@@ -80,4 +98,3 @@ Legacy: `/api/studio/generate` (generic) remains for backward compatibility.
 - Every Studio page now shows an **AI Model** dropdown at the top (`#aiModelSel`, category = `text` for Story/Content/Short/Shop, `image` for Image, `voice` for Voice).
 - It is populated from `GET /api/ai-models?category=<cat>` (logged-in, plan-filtered) and remembers the user's choice in `localStorage.aics_default_model`.
 - The selected id is sent as `body.model` with every request; the server resolves the final model via `core/aiModels.js` (user choice → admin default → fallback).
-- Settings → ပုံမှန် AI Model is the same dropdown (all categories) so the user can set a global default.

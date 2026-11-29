@@ -1,5 +1,6 @@
 // AI Creative Studio — Subtitle Studio / constants.js
 // Browser-side workflow constants. No API calls or persistence are performed here.
+import { SUBTITLE_MODEL_PILOT_SCRIPT } from './model-pilot.js';
 
 export const CONSTANTS_SCRIPT = `
 var SUBTITLE_MODES = [
@@ -27,4 +28,7 @@ var SUBTITLE_LANGUAGES = [
   { id: 'my', label: 'မြန်မာ' },
   { id: 'zh-CN', label: 'တရုတ် (ရိုးရှင်း)' }
 ];
+
+window.AICS_SUBTITLE_MODEL_PILOT = true;
+${SUBTITLE_MODEL_PILOT_SCRIPT}
 `;

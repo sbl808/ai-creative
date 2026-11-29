@@ -1,0 +1,47 @@
+# Universal 3-Model Architecture — contract tests (Phase 0–9)
+name: Universal 3-Model Contracts
+
+on:
+  push:
+    branches:
+      - feat/universal-3-model-phase0-5
+      - main
+  pull_request:
+
+jobs:
+  model-contracts:
+    name: 3-model contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run request hardening tests
+        run: node --experimental-default-type=module scripts/hardening-test.mjs
+      - name: Run CSRF helper tests
+        run: node --experimental-default-type=module scripts/csrf-test.mjs
+      - name: Run cookie-first session helper tests
+        run: node --experimental-default-type=module scripts/session-cookie-test.mjs
+      - name: Run model contract tests
+        run: node --experimental-default-type=module scripts/model-contract-test.mjs
+      - name: Run model handoff route tests
+        run: node --experimental-default-type=module scripts/model-route-test.mjs
+      - name: Run shared production plan tests
+        run: node --experimental-default-type=module scripts/production-plan-test.mjs
+      - name: Run model storage boundary tests
+        run: node --experimental-default-type=module scripts/model-storage-boundary-test.mjs
+      - name: Run Story pilot tests
+        run: node --experimental-default-type=module scripts/story-model-pilot-test.mjs
+      - name: Run Content pilot tests
+        run: node --experimental-default-type=module scripts/content-model-pilot-test.mjs
+      - name: Run Short pilot tests
+        run: node --experimental-default-type=module scripts/short-model-pilot-test.mjs
+      - name: Run Shop pilot tests
+        run: node --experimental-default-type=module scripts/shop-model-pilot-test.mjs
+      - name: Run Image pilot tests
+        run: node --experimental-default-type=module scripts/image-model-pilot-test.mjs
+      - name: Run Voice pilot tests
+        run: node --experimental-default-type=module scripts/voice-model-pilot-test.mjs
+      - name: Run Subtitle pilot tests
+        run: node --experimental-default-type=module scripts/subtitle-model-pilot-test.mjs

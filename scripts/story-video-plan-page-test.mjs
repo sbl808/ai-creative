@@ -17,7 +17,7 @@ const [storyActions, videoActions, storyUi, videoUi, videoPage, videoState, vide
   read('worker/src/index.js')
 ]);
 
-assert.ok(storyUi.includes('const CONTENT_HTML = STEP1_HTML + STEP3_HTML;'), 'Story Studio contains only Story steps');
+assert.ok(storyUi.includes('const CONTENT_HTML = STEP1_HTML + STEP3_HTML'), 'Story Studio contains only Story steps');
 assert.ok(!/vidWorkflowSel|storyVideoPlanBtn|finalResult/.test(storyUi), 'Story Studio UI does not own Video Plan controls');
 assert.ok(videoUi.includes('vidWorkflowSel'), 'Video Plan module owns workflow settings');
 assert.ok(videoUi.includes('storyVideoPlanBtn'), 'Video Plan module owns its generate action');

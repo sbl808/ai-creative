@@ -1,6 +1,9 @@
 // AI Creative Studio — Story Studio / ui.js (V2 refactor)
 // HTML step fragments — extracted VERBATIM from frontend/story.js (v1).
 import { aicsResultLoadingHtml } from '../../shared.js';
+import { MODEL_PILOT_SCRIPT } from './model-pilot.js';
+import { getStudioModelStages } from '../../../config/studios.js';
+const STORY_MODEL_PILOT_ENABLED = !!(getStudioModelStages('story') && getStudioModelStages('story').m1.enabled);
 const STEPS = [
   { label: '01 ဇာတ်လမ်းအချက်အလက်' },
   { label: '02 ဇာတ်လမ်းရလဒ်', req: [1] },
@@ -109,6 +112,8 @@ ${aicsResultLoadingHtml('storyLoading','AI ရေးသားနေသည်...'
 </div>`;
 
 // ============================================================
-const CONTENT_HTML = STEP1_HTML + STEP3_HTML;
+// 3-Model pilot card script — appended after the existing steps only,
+// and executed on DOMContentLoaded so AICS_ARTIFACTS/AICS_MODEL_CLIENT exist.
+const CONTENT_HTML = STEP1_HTML + STEP3_HTML + `<script>window.AICS_STORY_MODEL_PILOT=${STORY_MODEL_PILOT_ENABLED ? 'true' : 'false'};document.addEventListener('DOMContentLoaded',function(){${MODEL_PILOT_SCRIPT}});</script>`;
 
 export { STEPS, CONTENT_HTML };

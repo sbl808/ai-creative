@@ -5,6 +5,10 @@ import { STEP1_HTML } from './ui.js';
 import { STEP3_HTML } from './ui.js';
 import { STEP12_HTML } from './ui.js';
 import { STEP14_HTML } from './ui.js';import { aicsResultLoadingHtml } from '../../shared.js';
+import { CONTENT_MODEL_PILOT_SCRIPT } from './model-pilot.js';
+import { PLAN_RECORDER_SCRIPT } from '../../models/plan-recorder.js';
+import { getStudioModelStages } from '../../../config/studios.js';
+const CONTENT_MODEL_PILOT_ENABLED = !!(getStudioModelStages('content') && getStudioModelStages('content').m1.enabled);
 const STEP22_HTML = `
 <div class="aics-step" data-step="22">
 <div class="card">
@@ -142,6 +146,10 @@ ${aicsResultLoadingHtml('audioLoading','AI က သင့်အတွက် အ�
 </div>
 </div>`;
 
-const STEPS_HTML = STEP1_HTML + STEP3_HTML + STEP12_HTML + STEP14_HTML + STEP22_HTML + STEP24_HTML;
+// 3-Model pilot card script — appended after the existing steps only, and
+// executed on DOMContentLoaded so model storage and page actions exist.
+const PILOT_HTML = `<script>window.AICS_CONTENT_MODEL_PILOT=${CONTENT_MODEL_PILOT_ENABLED ? 'true' : 'false'};document.addEventListener('DOMContentLoaded',function(){${CONTENT_MODEL_PILOT_SCRIPT}${PLAN_RECORDER_SCRIPT}});</script>`;
+
+const STEPS_HTML = STEP1_HTML + STEP3_HTML + STEP12_HTML + STEP14_HTML + STEP22_HTML + STEP24_HTML + PILOT_HTML;
 
 export { STEPS_HTML };

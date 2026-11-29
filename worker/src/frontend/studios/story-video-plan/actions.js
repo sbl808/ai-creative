@@ -170,6 +170,7 @@ export const STORY_VIDEO_PLAN_ACTIONS_SCRIPT = String.raw`
       s.studioId=String(data.studioId||'story');s.rawFallback=data.rawFallback===true;
       s.characters=Array.isArray(data.characters)?data.characters:[];
       s.scenes=Array.isArray(data.scenes)?data.scenes:[];
+      if(window.AICS_PLAN_RECORDER)window.AICS_PLAN_RECORDER.record(data,{studioId:'story',outputKind:'video_plan_v1'});
       return api.save();
     }).then(function(){
       render();if(loading)loading.classList.remove('show');

@@ -1,4 +1,5 @@
 import { listEnabledModels } from '../ai/model-registry/index.js';
+import { handleModelRoutes } from './models.routes.js';
 
 export async function handleAiModelRoutes(request, env, cors, deps) {
   const path = new URL(request.url).pathname;
@@ -20,6 +21,12 @@ export async function handleAiModelRoutes(request, env, cors, deps) {
           ok: true,
           items: items.map((m) => ({ id: m.id, name: m.name, category: m.category, plan_access: m.plan_access })),
         }, 200, cors);
+      }
+
+      // ===== Universal 3-Model contract + stateless handoff validation =====
+      if (path === '/api/models/registry' || path === '/api/models/handoff/validate') {
+        const handled = await handleModelRoutes(request, env, cors, deps);
+        if (handled) return handled;
       }
 
   return null;

@@ -1,8 +1,17 @@
 // AI Creative Studio — Shop Studio / state.js (V2 refactor)
 // Browser-side state — extracted VERBATIM from frontend/shop.js (v1, byte-identical slice).
 // The whole <script> is reassembled in page.js in the original source order.
+//
+// Phase 8 rollout: the Universal 3-Model pilot bootstrap is appended here
+// (no page.js / constants.js change). It only runs when Shop stages are enabled.
 import { STEPS } from './ui.js';
-export const STATE_SCRIPT = `
+import { SHOP_MODEL_PILOT_SCRIPT } from './model-pilot.js';
+import { PLAN_RECORDER_SCRIPT } from '../../models/plan-recorder.js';
+import { getStudioModelStages } from '../../../config/studios.js';
+
+const SHOP_MODEL_PILOT_ENABLED = !!(getStudioModelStages('shop') && getStudioModelStages('shop').m1.enabled);
+
+const BASE_STATE_SCRIPT = `
 var TOKEN=localStorage.getItem('aics_token')||'';
 var USER_PLAN='FREE';
 var contentType='1';   // Content Purpose (1=Product Description ... 5=Promotional Content)
@@ -52,3 +61,9 @@ var shopState={
 };
 
 `;
+
+const PILOT_BOOTSTRAP = SHOP_MODEL_PILOT_ENABLED
+  ? `window.AICS_SHOP_MODEL_PILOT=true;document.addEventListener('DOMContentLoaded',function(){${SHOP_MODEL_PILOT_SCRIPT}${PLAN_RECORDER_SCRIPT}});`
+  : 'window.AICS_SHOP_MODEL_PILOT=false;';
+
+export const STATE_SCRIPT = BASE_STATE_SCRIPT + '\n' + PILOT_BOOTSTRAP + '\n';
