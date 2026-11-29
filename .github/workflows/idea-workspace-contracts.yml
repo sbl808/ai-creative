@@ -1,0 +1,33 @@
+name: Idea Workspace contracts
+
+# Runs the Idea Workspace test suite. These tests existed on the branch but no
+# workflow executed them, so a broken idea adapter or wizard step could merge
+# with all other checks green.
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: idea-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Idea Workspace contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Idea Workspace suite
+        run: |
+          for file in scripts/idea-*.mjs scripts/ideas-contract-test.mjs; do
+            echo "== $file"
+            node --experimental-default-type=module "$file"
+          done
