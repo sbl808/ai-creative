@@ -119,7 +119,7 @@ export function getStudioModelStages(id) {
   return STUDIO_MODEL_STAGES[id] || null;
 }
 
-// Sidebar တွင် ပြသမည့် Studio အစဥ်
+// Sidebar တွင် ပြသမည့် Studio အစဉ်
 export const STUDIO_ORDER = ['story', 'content', 'short', 'image', 'voice', 'subtitle', 'shop'];
 
 // Site Links — Telegram / Facebook (တစ်နေရာတည်းမှ ပြင်နိုင်ရန်)
@@ -138,7 +138,7 @@ export function isStudioEnabled(id) {
   return !!(s && s.enabled);
 }
 
-// Enabled ဖြစ်သော Studio များကို အစဥ်လိုက် ပြန်ပေးသည်
+// Enabled ဖြစ်သော Studio များကို အစဉ်လိုက် ပြန်ပေးသည်
 export function listEnabledStudios() {
   return STUDIO_ORDER.map((id) => STUDIO_REGISTRY[id]).filter((s) => s && s.enabled);
 }
