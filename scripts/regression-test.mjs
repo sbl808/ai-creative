@@ -1211,8 +1211,8 @@ await check('Home page exposes Subtitle Studio navigation', async () => {
   const body = await r.text();
   return {
     ok: r.status === 200 && body.includes('data-studio="subtitle"') &&
-      body.includes("['story', 'content', 'short', 'image', 'voice', 'subtitle', 'shop']"),
-    msg: 'status=' + r.status + ' Subtitle card and navigation allowlist checked',
+      body.includes('var STUDIO_ENTRY = ') && body.includes('"subtitle":"/app/subtitle"'),
+    msg: 'status=' + r.status + ' Subtitle card and studio entry map checked',
   };
 });
 

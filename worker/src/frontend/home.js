@@ -4,6 +4,7 @@
 // Phase 2 — Sidebar + Helper Script များကို Shared Component (frontend/shared.js) မှ ယူသည်
 
 import { renderSidebar, sidebarScript } from './shared.js';
+import { studioEntryMap } from './studio-entry.js';
 
 export const APP_HTML = `<!DOCTYPE html>
 <html lang="my">
@@ -203,6 +204,7 @@ ${renderSidebar('home',{variant:'studio'})}
 ${sidebarScript()}
 <script>
 var TOKEN = localStorage.getItem('aics_token') || '';
+var STUDIO_ENTRY = ${JSON.stringify(studioEntryMap())};
 document.addEventListener('click', function (event) {
   var target = event.target;
   var action = target && target.closest ? target.closest('[data-home-action]') : null;
@@ -213,7 +215,8 @@ document.addEventListener('click', function (event) {
   else if (type === 'navigate-creations') location.href = '/app/creations';
   else if (type === 'navigate-studio') {
     var studio = action.getAttribute('data-studio');
-    if (['story', 'content', 'short', 'image', 'voice', 'subtitle', 'shop'].indexOf(studio) !== -1) location.href = '/app/' + studio;
+    var entry = STUDIO_ENTRY[studio];
+    if (entry) location.href = entry;
   }
 });
 document.addEventListener('keydown', function (event) {
