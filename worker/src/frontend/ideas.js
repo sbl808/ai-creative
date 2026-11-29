@@ -2,6 +2,41 @@
 import { renderSidebar, sidebarScript } from './shared.js';
 import { ideaFormsScript } from './ideas/forms.js';
 import { legacyIdeaMigrationPanelHtml, legacyIdeaMigrationScript } from './ideas/legacy-migration.js';
+import { IDEA_CATEGORIES } from './ideas/categories.js';
+import { ideaTargetView } from './ideas/targets.js';
+
+// Embed server-side data in the page without letting it close the script tag.
+function jsonForScript(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function categoryOptionsHtml() {
+  return IDEA_CATEGORIES.map((category, index) =>
+    `<option value="${category.id}"${index === 0 ? ' selected' : ''}>${category.label}</option>`).join('');
+}
+
+// suggestedStudio must stay inside the list the server accepts.
+function studioOptionsHtml() {
+  return ideaTargetView().targets
+    .filter((target) => target.transport !== 'none')
+    .map((target) => `<option value="${target.id}">${target.label}</option>`)
+    .join('');
+}
+
+function ideaPageDataScript() {
+  const view = ideaTargetView();
+  const data = {
+    contractVersion: view.contractVersion,
+    categories: IDEA_CATEGORIES.map((category) => ({ id: category.id, label: category.label })),
+    targets: view.targets,
+  };
+  return '<script>window.AICS_IDEA_PAGE_DATA=' + jsonForScript(data) + ';</script>';
+}
 
 export const IDEAS_HTML = `<!doctype html>
 <html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,7 +54,7 @@ ${renderSidebar('ideas')}
 <header class="hero"><h1>💡 Idea Workspace</h1><p class="muted">Brief တစ်ခုမှ Idea ၃ ခု ထုတ်ပြီး ကိုယ့် Browser ထဲမှာ သီးခြားသိမ်းထားပါ။ Idea များကို Server/D1 တွင် မသိမ်းပါ။</p></header>
 <section class="panel"><h2>Idea Brief</h2>
 <div class="field full"><label for="ideaCategory">Idea အမျိုးအစား</label>
-<select id="ideaCategory"><option value="story" selected>Story</option><option value="content">Content</option><option value="short">Short</option><option value="image">Image</option><option value="shop">Shop</option></select></div>
+<select id="ideaCategory">${categoryOptionsHtml()}</select></div>
 <div id="ideaFields" class="idea-fields"></div>
 <div class="actions"><button id="generateBtn">Idea ၃ ခု ထုတ်ရန်</button></div><div id="status" class="status" hidden role="status"></div>
 </section>
@@ -28,7 +63,7 @@ ${legacyIdeaMigrationPanelHtml()}
 <section class="panel"><h2>သိမ်းထားသော Ideas</h2><p class="muted small">ဒီစာရင်းက ဒီ Browser ရဲ့ IndexedDB ထဲမှာပဲ သိမ်းထားပါတယ်။ Browser data ဖျက်လျှင် ပျောက်နိုင်ပါတယ်။</p><div id="saved"><p class="muted">ဖတ်နေသည်…</p></div></section>
 <section class="panel" id="ideaEditor" hidden><h2>Idea ပြင်ဆင်ရန်</h2><div class="grid">
 <div class="field"><label for="editTitle">ခေါင်းစဉ်</label><input id="editTitle" maxlength="500"></div>
-<div class="field"><label for="editStudio">အကြံပြု Studio</label><select id="editStudio"><option>story</option><option>content</option><option>short</option><option>image</option><option>voice</option><option>shop</option></select></div>
+<div class="field"><label for="editStudio">အကြံပြု Studio</label><select id="editStudio">${studioOptionsHtml()}</select></div>
 <div class="field full"><label for="editConcept">Concept</label><textarea id="editConcept"></textarea></div>
 <div class="field full"><label for="editHook">Hook</label><textarea id="editHook"></textarea></div>
 <div class="field full"><label for="editOutline">Outline</label><textarea id="editOutline"></textarea></div>
@@ -36,6 +71,7 @@ ${legacyIdeaMigrationPanelHtml()}
 </main>
 ${sidebarScript()}
 ${ideaFormsScript()}
+${ideaPageDataScript()}
 <script>
 (function(){
 'use strict';
@@ -115,7 +151,8 @@ el('saveEditBtn').addEventListener('click',function(){
  window.AICS_IDEAS.update(editingIdeaId,{fields:fields,result:result}).then(function(){closeEditor();showStatus('Idea ပြင်ဆင်ချက် သိမ်းပြီးပါပြီ။');renderSaved()}).catch(function(){showStatus('ပြင်ဆင်ချက် သိမ်းမရပါ။',true)}).finally(function(){btn.disabled=false})
 });
 el('cancelEditBtn').addEventListener('click',closeEditor);
-var TARGET_STUDIOS=[{id:'story',label:'Story'},{id:'content',label:'Content'},{id:'short',label:'Short'},{id:'image',label:'Image'},{id:'voice',label:'Voice'},{id:'shop',label:'Shop'}];
+var PAGE_DATA=window.AICS_IDEA_PAGE_DATA||{targets:[]};var TARGET_STUDIOS=PAGE_DATA.targets;
+function targetReason(s){return s.reason==='stage_not_ready'?'M1–M3 မဖွင့်ရသေးပါ':'Handoff မပံ့ပိုးရသေးပါ'}
 function ideaHandoffPayload(idea){return {kind:'idea-workspace',schemaVersion:1,category:generatedBrief&&generatedBrief.category||'story',fields:generatedBrief&&generatedBrief.formData||{},idea:makeResult(idea)}}
 function ideaPayload(idea){return 'Idea: '+idea.title+'\\n\\nConcept: '+idea.concept+'\\n\\nHook: '+idea.hook+'\\n\\nOutline: '+idea.outline;}
 function targetLegacyDraftExists(studio){
@@ -133,7 +170,7 @@ function makeTargetDraft(studio,idea,payload,fullPayload){
 }
 function handoffIdea(index,studio){
  var idea=generated[index];if(!idea){showStatus('Idea မရှိပါ။',true);return}
- var target=TARGET_STUDIOS.find(function(s){return s.id===studio});if(!target)return;
+ var target=TARGET_STUDIOS.find(function(s){return s.id===studio});if(!target||target.transport==='none')return;
  var payload=ideaPayload(idea);
  var fullPayload=ideaHandoffPayload(idea);
  if(studio==='story'){
@@ -161,7 +198,7 @@ function handoffIdea(index,studio){
  }).catch(function(){showStatus('Studio သို့ Idea ပို့မရပါ။ Browser Storage နေရာလွတ်နှင့် permission ကို စစ်ပါ။',true);})
  .finally(function(){btns.forEach(function(btn){if(btn.getAttribute('data-studio')===studio)btn.disabled=false;});});
 }
-function renderIdeas(){var target=el('results');if(!generated.length){target.innerHTML='<p class="muted">Idea မရှိသေးပါ။</p>';return}target.innerHTML=generated.map(function(x,i){return '<article class="idea"><h3>'+(i+1)+'. '+esc(x.title)+'</h3><h4>Concept</h4><p>'+esc(x.concept)+'</p><h4>Hook</h4><p>'+esc(x.hook)+'</p><h4>Outline</h4><p>'+esc(x.outline)+'</p><h4>အကြံပြု Studio</h4><p>'+esc(x.suggestedStudio)+'</p><div class="actions"><button data-save="'+i+'">Idea သိမ်းရန်</button></div><div class="handoff-actions">'+TARGET_STUDIOS.map(function(s){return '<button type="button" class="secondary" data-handoff="'+i+'" data-studio="'+s.id+'">→ '+s.label+'</button>'}).join('')+'</div></article>'}).join('');target.querySelectorAll('[data-save]').forEach(function(btn){btn.addEventListener('click',function(){var item=generated[Number(btn.getAttribute('data-save'))];btn.disabled=true;saveIdea(item).then(function(){showStatus('Idea ကို Local IndexedDB ထဲ သိမ်းပြီးပါပြီ။');renderSaved()}).catch(function(){showStatus('Idea မသိမ်းနိုင်ပါ။ Browser Storage နေရာလွတ်နှင့် permission ကို စစ်ပါ။',true)}).finally(function(){btn.disabled=false})})});target.querySelectorAll('[data-handoff]').forEach(function(btn){btn.addEventListener('click',function(){handoffIdea(Number(btn.getAttribute('data-handoff')),btn.getAttribute('data-studio'))})})}
+function renderIdeas(){var target=el('results');if(!generated.length){target.innerHTML='<p class="muted">Idea မရှိသေးပါ။</p>';return}target.innerHTML=generated.map(function(x,i){return '<article class="idea"><h3>'+(i+1)+'. '+esc(x.title)+'</h3><h4>Concept</h4><p>'+esc(x.concept)+'</p><h4>Hook</h4><p>'+esc(x.hook)+'</p><h4>Outline</h4><p>'+esc(x.outline)+'</p><h4>အကြံပြု Studio</h4><p>'+esc(x.suggestedStudio)+'</p><div class="actions"><button data-save="'+i+'">Idea သိမ်းရန်</button></div><div class="handoff-actions">'+TARGET_STUDIOS.map(function(s){var off=s.transport==='none';return '<button type="button" class="secondary" data-handoff="'+i+'" data-studio="'+s.id+'"'+(off?' disabled title="'+esc(targetReason(s))+'"':'')+'>→ '+s.label+'</button>'}).join('')+'</div></article>'}).join('');target.querySelectorAll('[data-save]').forEach(function(btn){btn.addEventListener('click',function(){var item=generated[Number(btn.getAttribute('data-save'))];btn.disabled=true;saveIdea(item).then(function(){showStatus('Idea ကို Local IndexedDB ထဲ သိမ်းပြီးပါပြီ။');renderSaved()}).catch(function(){showStatus('Idea မသိမ်းနိုင်ပါ။ Browser Storage နေရာလွတ်နှင့် permission ကို စစ်ပါ။',true)}).finally(function(){btn.disabled=false})})});target.querySelectorAll('[data-handoff]').forEach(function(btn){btn.addEventListener('click',function(){handoffIdea(Number(btn.getAttribute('data-handoff')),btn.getAttribute('data-studio'))})})}
 el('generateBtn').addEventListener('click',function(){var category=categorySelect.value;var validation=window.AICS_IDEA_FORMS.validate(category);if(!validation.ok){showStatus('လိုအပ်သော အချက်အလက်ကို ဖြည့်ပါ။ ('+validation.label+')',true);return}var formData=window.AICS_IDEA_FORMS.read(category);var brief={category:category,formData:formData,idea:formData.idea,audience:formData.audience,goal:formData.goal,language:formData.language,platform:formData.platform,contentType:formData.contentType,count:3};var token='';try{token=localStorage.getItem('aics_token')||''}catch(e){}if(!token){showStatus('Login မဝင်ရသေးပါ။ အရင် Login ဝင်ပါ။',true);return}var btn=el('generateBtn');btn.disabled=true;btn.textContent='ထုတ်နေသည်…';showStatus('Idea ၃ ခု ထုတ်နေပါသည်။');window.aicsApiFetch('/api/ideas/generate',brief,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}}).then(function(res){return res.json().catch(function(){return {error:'invalid_response'}}).then(function(data){if(!res.ok){var e=new Error(data.error||'generation_failed');e.status=res.status;throw e}return data})}).then(function(data){if(!data||data.count!==3||!Array.isArray(data.ideas)||data.ideas.length!==3)throw new Error('invalid_ai_output');generated=data.ideas;generatedBrief=brief;renderIdeas();showStatus('Idea ၃ ခု ရရှိပါပြီ။ သိမ်းလိုသော Idea တစ်ခုချင်းစီကို Save လုပ်ပါ။')}).catch(function(e){var msg=e.message==='cms_prompt_missing'?'Admin CMS မှာ IDEAS Prompt ကို အရင်ထည့်သွင်းပါ။':e.message==='feature_disabled'?'Idea Workspace ကို Admin မှ ပိတ်ထားပါသည်။':e.message==='feature_settings_unavailable'?'Feature Settings ကို စစ်ဆေးမရပါ။ နောက်မှ ပြန်ကြိုးစားပါ။':e.message==='unauthorized'||e.message==='invalid_token'?'Session သက်တမ်းကုန်သွားနိုင်ပါသည်။ ပြန် Login ဝင်ပါ။':'Idea ထုတ်မရပါ ('+e.message+'). ခဏနေမှ ပြန်ကြိုးစားပါ။';showStatus(msg,true)}).finally(function(){btn.disabled=false;btn.textContent='Idea ၃ ခု ထုတ်ရန်'})});
 renderSaved();
 })();
