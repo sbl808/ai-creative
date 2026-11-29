@@ -78,7 +78,7 @@ export const STUDIO_REGISTRY = {
 // Studio တစ်ခုချင်းစီတွင် true ပြောင်းရုံဖြင့် Model 1/2/3 ပေါ်လာမည်။
 export const STUDIO_MODEL_STAGES = {
   story: {
-    // Phase 6 pilot: Story is the only studio with the 3-model flow switched on.
+    // Phase 6 pilot: Story is the first studio with the 3-model flow switched on.
     m1: { enabled: true, outputKind: 'story_brief' },
     m2: { enabled: true, outputKind: 'story_script' },
     m3: { enabled: true, outputKind: 'video_plan_v1' },
@@ -90,9 +90,10 @@ export const STUDIO_MODEL_STAGES = {
     m3: { enabled: true, outputKind: 'video_plan_v1' },
   },
   short: {
-    m1: { enabled: false, outputKind: 'short_brief' },
-    m2: { enabled: false, outputKind: 'short_script' },
-    m3: { enabled: false, outputKind: 'video_plan_v1' },
+    // Phase 8 rollout: Short joins the 3-model flow.
+    m1: { enabled: true, outputKind: 'short_brief' },
+    m2: { enabled: true, outputKind: 'short_script' },
+    m3: { enabled: true, outputKind: 'video_plan_v1' },
   },
   image: {
     m1: { enabled: false, outputKind: 'image_brief' },
