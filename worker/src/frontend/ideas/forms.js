@@ -75,6 +75,28 @@ export function ideaFormsScript() {
     }
     return { ok: true };
   }
+  // Rate-limit contract: /api/ideas POSTs must carry the browser client id.
+  // generate already gets it from shared-ui; revise goes through this wrapper.
+  (function () {
+    var inner = window.aicsApiFetch;
+    if (typeof inner !== 'function') return;
+    window.aicsApiFetch = function (url, body, init) {
+      var path = String(url || '');
+      if (path.indexOf('/api/ideas/') !== 0) return inner(url, body, init);
+      init = init || {};
+      var headers = {};
+      if (init.headers && typeof init.headers.forEach === 'function') {
+        init.headers.forEach(function (value, key) { headers[key] = value; });
+      } else {
+        Object.assign(headers, init.headers || {});
+      }
+      if (!headers['X-AICS-Client-ID'] && typeof window.aicsRateLimitClientId === 'function') {
+        headers['X-AICS-Client-ID'] = window.aicsRateLimitClientId();
+      }
+      var next = Object.assign({}, init, { headers: headers });
+      return inner(url, body, next);
+    };
+  })();
   window.AICS_IDEA_FORMS = {
     categories: categories,
     mount: mount,

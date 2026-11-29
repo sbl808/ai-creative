@@ -1,0 +1,284 @@
+{
+  "content": {
+    "step": 1,
+    "savedAt": "2026-01-01T00:00:00.000Z",
+    "data": {
+      "mode": "content",
+      "csCur": 1,
+      "idea": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O",
+      "generationLevel": "1",
+      "aud": "လူတိုင်း",
+      "contentType": "Social Media Post",
+      "tone": "",
+      "lang": "Burmese",
+      "platform": "Facebook",
+      "product": "",
+      "goal": "",
+      "cta": "",
+      "keyPoints": "",
+      "mainMessage": "",
+      "length": "",
+      "additionalInstr": "",
+      "videoContent": "",
+      "videoGenerationLevel": "1",
+      "videoTypeSel": "",
+      "videoDuration": "",
+      "videoAspect": "",
+      "videoVisualStyle": "",
+      "videoCameraStyle": "",
+      "videoMotion": "",
+      "videoLanguage": "",
+      "videoSceneSettings": "",
+      "videoVisualSettings": "",
+      "videoReference": "",
+      "videoAdditionalInstructions": "",
+      "ttsText": "",
+      "srt": "",
+      "srtTranslated": "",
+      "direction": "MY_TO_CN",
+      "lastResult": null,
+      "videoPlan": null,
+      "audio": null,
+      "ideaHandoff": {
+        "kind": "idea-workspace",
+        "schemaVersion": 1,
+        "category": "content",
+        "fields": {
+          "audience": "A"
+        },
+        "idea": {
+          "title": "T",
+          "concept": "C",
+          "hook": "H",
+          "outline": "O",
+          "suggestedStudio": "content"
+        }
+      }
+    }
+  },
+  "short": {
+    "step": 1,
+    "savedAt": "2026-01-01T00:00:00.000Z",
+    "data": {
+      "stepNow": 1,
+      "mode": "main",
+      "shortType": "1",
+      "fields": {
+        "0": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O"
+      },
+      "aud": "",
+      "dur": "",
+      "tone": "",
+      "lang": "",
+      "mainMsg": "",
+      "extraInstr": "",
+      "adv": {},
+      "short": "",
+      "shortIdea": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O",
+      "videoStarted": false,
+      "characters": [],
+      "scenes": [],
+      "ideaHandoff": {
+        "kind": "idea-workspace",
+        "schemaVersion": 1,
+        "category": "content",
+        "fields": {
+          "audience": "A"
+        },
+        "idea": {
+          "title": "T",
+          "concept": "C",
+          "hook": "H",
+          "outline": "O",
+          "suggestedStudio": "content"
+        }
+      }
+    }
+  },
+  "image": {
+    "step": 1,
+    "savedAt": "2026-01-01T00:00:00.000Z",
+    "data": {
+      "stepNow": 1,
+      "mode": "main",
+      "imageType": "1",
+      "aud": "",
+      "idea": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O",
+      "ideaText": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O",
+      "refCount": 0,
+      "latestPrompt": "",
+      "prepPrompt": "",
+      "resultText": "",
+      "map": {
+        "subject": "",
+        "style": "",
+        "environment": "",
+        "lighting": "",
+        "camera": "",
+        "finalPrompt": ""
+      },
+      "finalPromptManual": false,
+      "hasFinalImage": false,
+      "finalImage": null,
+      "ideaHandoff": {
+        "kind": "idea-workspace",
+        "schemaVersion": 1,
+        "category": "content",
+        "fields": {
+          "audience": "A"
+        },
+        "idea": {
+          "title": "T",
+          "concept": "C",
+          "hook": "H",
+          "outline": "O",
+          "suggestedStudio": "content"
+        }
+      }
+    }
+  },
+  "voice": {
+    "step": 1,
+    "savedAt": "2026-01-01T00:00:00.000Z",
+    "data": {
+      "state": {
+        "voiceMode": "text-to-voice",
+        "voiceStep": 1,
+        "view": "input",
+        "resultKind": null,
+        "voiceInput": null,
+        "voiceResult": null,
+        "audioResult": null,
+        "srtResult": null,
+        "translationDirection": "MY_TO_CN",
+        "translationResult": null,
+        "mediaOutput": "text",
+        "srtSource": null,
+        "transSource": null,
+        "processingState": null,
+        "errorState": null,
+        "source": "ideas"
+      },
+      "inputs": {
+        "tts": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O",
+        "speaking": "",
+        "voice": "Kore",
+        "instruction": "",
+        "audience": "လူတိုင်း",
+        "srt": ""
+      },
+      "mediaAudio": {
+        "base64": "",
+        "mime": "",
+        "fileName": ""
+      },
+      "translation": "",
+      "ideaHandoff": {
+        "kind": "idea-workspace",
+        "schemaVersion": 1,
+        "category": "content",
+        "fields": {
+          "audience": "A"
+        },
+        "idea": {
+          "title": "T",
+          "concept": "C",
+          "hook": "H",
+          "outline": "O",
+          "suggestedStudio": "content"
+        }
+      }
+    }
+  },
+  "shop": {
+    "step": 1,
+    "savedAt": "2026-01-01T00:00:00.000Z",
+    "data": {
+      "shopState": {
+        "mainStep": 1,
+        "view": "content",
+        "content": {
+          "input": {
+            "idea": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O",
+            "type": "1",
+            "images": []
+          },
+          "result": ""
+        },
+        "video": {
+          "step": 1,
+          "input": {
+            "text": "",
+            "type": "1",
+            "images": [],
+            "purpose": "Product Promotion"
+          },
+          "result": {
+            "product": null,
+            "characters": [],
+            "scenes": []
+          }
+        },
+        "audio": {
+          "step": 1,
+          "input": {
+            "text": "",
+            "voiceName": "Puck",
+            "voiceGender": "male",
+            "purpose": "Product Description",
+            "settings": ""
+          },
+          "result": {
+            "data": "",
+            "mimeType": "audio/wav",
+            "url": "",
+            "voiceName": ""
+          },
+          "srt": {
+            "text": ""
+          },
+          "translation": {
+            "dir": "MY_TO_CN",
+            "srt": "",
+            "text": ""
+          }
+        },
+        "image": {
+          "step": 1,
+          "input": {
+            "text": "",
+            "images": [],
+            "purpose": "Product Image"
+          },
+          "result": {
+            "data": "",
+            "mimeType": "image/png",
+            "url": "",
+            "prompt": ""
+          }
+        }
+      },
+      "contentType": "1",
+      "videoType": "1",
+      "fields": {
+        "prodDesc": "Idea: P\n\nConcept: C\n\nHook: H\n\nOutline: O"
+      },
+      "purpose": "1",
+      "ideaHandoff": {
+        "kind": "idea-workspace",
+        "schemaVersion": 1,
+        "category": "content",
+        "fields": {
+          "audience": "A"
+        },
+        "idea": {
+          "title": "T",
+          "concept": "C",
+          "hook": "H",
+          "outline": "O",
+          "suggestedStudio": "content"
+        }
+      }
+    }
+  }
+}

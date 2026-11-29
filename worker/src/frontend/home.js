@@ -5,6 +5,7 @@
 
 import { renderSidebar, sidebarScript } from './shared.js';
 import { studioEntryMap } from './studio-entry.js';
+import { ideaEntryScript, ideaEntryCardHtml, ideaEntryStyle } from './ideas/entry.js';
 
 export const APP_HTML = `<!DOCTYPE html>
 <html lang="my">
@@ -68,7 +69,6 @@ a{color:var(--cyan);text-decoration:none;}
 .hero-banner-icons span{position:absolute;font-size:clamp(20px,6vw,46px);opacity:0.14;}
 .hbi-1{top:8%;left:4%;}.hbi-2{top:58%;left:11%;}.hbi-3{top:15%;left:44%;}
 .hbi-4{top:65%;left:40%;}.hbi-5{top:12%;left:84%;}.hbi-6{top:60%;left:78%;}.hbi-7{top:30%;left:94%;}
-.hbi-1{top:8%;left:4%;}.hbi-2{top:58%;left:11%;}.hbi-3{top:15%;left:44%;}.hbi-4{top:65%;left:40%;}.hbi-5{top:12%;left:84%;}.hbi-6{top:60%;left:78%;}.hbi-7{top:30%;left:94%;}
 .hero-banner-text{position:relative;z-index:2;text-align:center;padding:0 16px;}
 .hero-banner-text .main-line{font-size:clamp(15px,2.8vw,24px);font-weight:bold;background:linear-gradient(90deg,#fff,#b9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;transition:opacity 0.6s ease;}
 .section-label{font-size:13px;color:var(--text3);letter-spacing:1px;margin:26px 0 12px 2px;display:flex;justify-content:space-between;align-items:center;}
@@ -112,6 +112,7 @@ a{color:var(--cyan);text-decoration:none;}
   .studio-card .bg-icon{font-size:80px;}
 }
 .studio-card:focus-visible,.api-pill[role="button"]:focus-visible{outline:3px solid #818cf8;outline-offset:3px}.studio-card{cursor:pointer}@media(prefers-reduced-motion:reduce){.studio-card,.api-pill{transition:none!important;animation:none!important}}
+${ideaEntryStyle()}
 </style>
 </head>
 <body>
@@ -138,6 +139,7 @@ ${renderSidebar('home',{variant:'studio'})}
     </div>
     <div class="hero-banner-text"><div class="main-line" id="heroBannerText" data-i18n="dashboard.banner.1">AI Creative Studio မှ ကြိုဆိုပါတယ် ✨</div></div>
   </div>
+  ${ideaEntryCardHtml()}
   <div class="section-label" data-i18n="dashboard.quickCreate.title">အမြန်ဖန်တီးရန်</div>
   <div class="quick-grid">
     <div class="studio-card card-story" data-studio="story" role="link" tabindex="0" aria-label="Open story studio" data-i18n-aria-label="dashboard.aria.studio.story" data-home-action="navigate-studio">
@@ -202,6 +204,7 @@ ${renderSidebar('home',{variant:'studio'})}
 </div>
 <div class="toast" id="toast"></div>
 ${sidebarScript()}
+${ideaEntryScript()}
 <script>
 var TOKEN = localStorage.getItem('aics_token') || '';
 var STUDIO_ENTRY = ${JSON.stringify(studioEntryMap())};

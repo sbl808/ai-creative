@@ -211,12 +211,14 @@ console.log('\n--- B) HTML Content Security Policy rollout ---');
     envFor(DEV_ORIGIN),
     {}
   );
-  const policy = page.headers.get('content-security-policy-report-only') || '';
-  check('HTML pages receive CSP in report-only mode', !!policy && !page.headers.has('content-security-policy'));
+  const policy = page.headers.get('content-security-policy') || '';
+  check('HTML pages receive enforced CSP', !!policy && !page.headers.has('content-security-policy-report-only'));
   check('CSP policy restricts script sources to the same origin', policy.includes("script-src 'self'"));
   check('CSP disallows inline script attributes in target policy', policy.includes("script-src-attr 'none'"));
   check('CSP disables object embeds and framing', policy.includes("object-src 'none'") && policy.includes("frame-ancestors 'none'"));
-  check('CSP does not allow unsafe-inline scripts', !policy.includes("'unsafe-inline'"));
+  const unsafeInlineDirectives = policy.split('; ').filter((directive) => directive.includes("'unsafe-inline'"));
+  check('CSP allows unsafe-inline only for style attributes',
+    unsafeInlineDirectives.every((directive) => directive.startsWith('style-src-attr ')));
   const nonceMatch = policy.match(/script-src 'self' 'nonce-([A-Za-z0-9+/]{22}==)'/);
   check('HTML CSP includes a valid per-response nonce', !!nonceMatch);
   check('CSP nonce is shared by script elements and styles',
@@ -224,7 +226,7 @@ console.log('\n--- B) HTML Content Security Policy rollout ---');
     policy.includes(`script-src-elem 'self' 'nonce-${nonceMatch[1]}'`) &&
     policy.includes(`style-src 'self' 'nonce-${nonceMatch[1]}'`));
   const page2 = await worker.fetch(new Request('https://w.dev/'), envFor(DEV_ORIGIN), {});
-  const policy2 = page2.headers.get('content-security-policy-report-only') || '';
+  const policy2 = page2.headers.get('content-security-policy') || '';
   const nonceMatch2 = policy2.match(/script-src 'self' 'nonce-([A-Za-z0-9+/]{22}==)'/);
   check('separate HTML responses receive different CSP nonces',
     !!nonceMatch && !!nonceMatch2 && nonceMatch[1] !== nonceMatch2[1]);
@@ -239,7 +241,7 @@ console.log('\n--- B) HTML Content Security Policy rollout ---');
     envFor(DEV_ORIGIN),
     {}
   );
-  check('JSON API response does not receive HTML CSP header', !api.headers.has('content-security-policy-report-only'));
+  check('JSON API response does not receive HTML CSP header', !api.headers.has('content-security-policy'));
 }
 
 console.log('\n--- C) OAuth redirect and state security ---');

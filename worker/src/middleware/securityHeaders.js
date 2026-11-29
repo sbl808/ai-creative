@@ -1,4 +1,6 @@
-// Keep the rollout in report-only mode until inline HTML has been migrated.
+// Enforced since the CSP rollout in docs/idea-workspace/csp-rollout.md. Inline
+// style attributes stay allowed via style-src-attr until the legacy style="..."
+// attributes are converted to CSS classes.
 const HTML_CSP_DIRECTIVES = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -6,6 +8,7 @@ const HTML_CSP_DIRECTIVES = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "script-src-attr 'none'",
+  "style-src-attr 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
@@ -32,6 +35,6 @@ export function buildHtmlSecurityHeaders(nonce) {
   ]).join('; ');
 
   return {
-    'Content-Security-Policy-Report-Only': policy,
+    'Content-Security-Policy': policy,
   };
 }

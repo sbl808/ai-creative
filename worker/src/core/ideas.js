@@ -3,16 +3,28 @@
 import { callGeminiText } from './ai.js';
 import { getCMSData, buildSystemPrompt } from './cms.js';
 import { resolveModel } from './aiModels.js';
+// Single sources: the browser renders these category definitions and the target
+// registry, so the server must accept exactly what the UI can send.
+import { IDEA_CATEGORIES } from '../frontend/ideas/categories.js';
+import { listSuggestableStudioIds } from '../frontend/ideas/targets.js';
 
-const STUDIOS = new Set(['story', 'content', 'short', 'image', 'voice', 'shop']);
-const CATEGORY_FIELDS = Object.freeze({
-  story: new Set(['characters', 'conflict', 'ending']),
-  content: new Set(['tone', 'keyPoints', 'cta']),
-  short: new Set(['duration', 'visualStyle', 'hookStyle']),
-  image: new Set(['style', 'environment', 'lighting', 'aspectRatio']),
-  shop: new Set(['priceOffer', 'benefits', 'tone']),
-});
-const COMMON_FIELDS = new Set(['idea', 'audience', 'goal', 'language', 'platform', 'contentType']);
+const STUDIOS = new Set(listSuggestableStudioIds());
+
+// A field is "common" when every category renders it; the rest are category-only.
+const COMMON_FIELDS = new Set(
+  IDEA_CATEGORIES[0].fields
+    .filter((field) => IDEA_CATEGORIES.every((category) =>
+      category.fields.some((item) => item.id === field.id)))
+    .map((field) => field.id),
+);
+const CATEGORY_FIELDS = Object.freeze(
+  Object.fromEntries(IDEA_CATEGORIES.map((category) => [
+    category.id,
+    new Set(category.fields
+      .filter((field) => !COMMON_FIELDS.has(field.id))
+      .map((field) => field.id)),
+  ])),
+);
 
 function isPlainObject(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);

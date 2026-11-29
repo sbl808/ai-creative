@@ -9,7 +9,7 @@ for (const marker of [
   'id="revisionPreview"',
   'id="applyRevisionBtn"',
   'id="discardRevisionBtn"',
-  "fetch('/api/ideas/revise'",
+  "window.aicsApiFetch('/api/ideas/revise'",
   'showRevisionPreview(data.idea)',
   "window.AICS_IDEAS.update(editingIdeaId,{fields:fields,result:pendingRevision})",
 ]) {

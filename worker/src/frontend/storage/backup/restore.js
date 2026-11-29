@@ -12,6 +12,91 @@ const SCRIPT = String.raw`(function () {
     user_settings: 'ownerId'
   };
 
+  var modelStoreNames = ['artifacts', 'artifact_approvals', 'production_plans'];
+
+  function restoreModels(section, ownerId) {
+    if (typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.open !== 'function') {
+      return Promise.resolve({ modelsRestored: false, reason: 'models_db_unavailable' });
+    }
+    return new Promise(function (resolve, reject) {
+      var request;
+      try { request = indexedDB.open('aics_models_v1', 1); }
+      catch (error) { reject(__aicsStorageError('backup_restore_models_failed', error)); return; }
+      request.onupgradeneeded = function () {
+        var db = request.result;
+        if (!db.objectStoreNames.contains('artifacts')) {
+          var artifacts = db.createObjectStore('artifacts', { keyPath: 'id' });
+          artifacts.createIndex('owner_studio_model', ['ownerId', 'studioId', 'modelId']);
+          artifacts.createIndex('owner_artifact_version', ['ownerId', 'artifactId', 'version']);
+          artifacts.createIndex('owner_updatedAt', ['ownerId', 'updatedAt']);
+        }
+        if (!db.objectStoreNames.contains('artifact_approvals')) {
+          var approvals = db.createObjectStore('artifact_approvals', { keyPath: 'id' });
+          approvals.createIndex('owner_artifact', ['ownerId', 'artifactId']);
+          approvals.createIndex('owner_at', ['ownerId', 'at']);
+        }
+        if (!db.objectStoreNames.contains('production_plans')) {
+          var plans = db.createObjectStore('production_plans', { keyPath: 'id' });
+          plans.createIndex('owner_plan', ['ownerId', 'planId']);
+          plans.createIndex('owner_studio', ['ownerId', 'studioId']);
+          plans.createIndex('owner_updatedAt', ['ownerId', 'updatedAt']);
+        }
+      };
+      request.onerror = function () {
+        reject(__aicsStorageError('backup_restore_models_failed', request.error));
+      };
+      request.onblocked = function () {
+        reject(__aicsStorageError('backup_restore_models_failed'));
+      };
+      request.onsuccess = function () {
+        var db = request.result;
+        var transaction;
+        try { transaction = db.transaction(modelStoreNames, 'readwrite'); }
+        catch (error) { db.close(); reject(__aicsStorageError('backup_restore_models_failed', error)); return; }
+        var removed = 0;
+        var added = 0;
+        var failed = false;
+        function stop(error) {
+          if (failed) return;
+          failed = true;
+          try { transaction.abort(); } catch (abortError) {}
+          db.close();
+          reject(__aicsStorageError('backup_restore_models_failed', error));
+        }
+        modelStoreNames.forEach(function (storeName) {
+          var store = transaction.objectStore(storeName);
+          var clearRequest = store.getAll();
+          clearRequest.onerror = function () { stop(clearRequest.error); };
+          clearRequest.onsuccess = function () {
+            (clearRequest.result || []).forEach(function (record) {
+              if (String((record && record.ownerId) || '') !== String(ownerId)) return;
+              var del = store.delete(record.id);
+              del.onerror = function () { stop(del.error); };
+              del.onsuccess = function () { removed += 1; };
+            });
+            (section[storeName] || []).forEach(function (record) {
+              var put = store.add(record);
+              put.onerror = function () { stop(put.error); };
+              put.onsuccess = function () { added += 1; };
+            });
+          };
+        });
+        transaction.oncomplete = function () {
+          if (failed) return;
+          db.close();
+          resolve({ modelsRestored: true, modelsRemoved: removed, modelsAdded: added });
+        };
+        transaction.onerror = function () { stop(transaction.error); };
+        transaction.onabort = function () {
+          if (failed) return;
+          failed = true;
+          db.close();
+          reject(__aicsStorageError('backup_restore_models_failed'));
+        };
+      };
+    });
+  }
+
   function restore(backup, options) {
     var ownerId;
     try { ownerId = __aicsRequireUserId(); }
@@ -34,7 +119,10 @@ const SCRIPT = String.raw`(function () {
       return Promise.reject(__aicsStorageError('backup_validation_failed'));
     }
 
-    var restoreStoreNames = Object.keys(validation.backup.stores);
+    var modelsSection = validation.backup.models || null;
+    var restoreStoreNames = Object.keys(validation.backup.stores).filter(function (name) {
+      return name !== 'models';
+    });
     return __aicsDbOpen().then(function (db) {
       return new Promise(function (resolve, reject) {
         var transaction;
@@ -119,12 +207,26 @@ const SCRIPT = String.raw`(function () {
         transaction.oncomplete = function () {
           if (settled) return;
           settled = true;
-          resolve({
+          var summary = {
             restored: true,
             mode: 'replace',
             removedCount: removedCount,
             importedCount: addedCount,
             recordCount: validation.recordCount
+          };
+          if (!modelsSection) { resolve(summary); return; }
+          restoreModels(modelsSection, String(ownerId)).then(function (modelsSummary) {
+            if (modelsSummary && modelsSummary.modelsRestored) {
+              summary.modelsRestored = true;
+              summary.modelsRemoved = modelsSummary.modelsRemoved;
+              summary.modelsAdded = modelsSummary.modelsAdded;
+            } else {
+              summary.modelsRestored = false;
+              summary.modelsReason = (modelsSummary && modelsSummary.reason) || 'models_restore_skipped';
+            }
+            resolve(summary);
+          }).catch(function (error) {
+            reject(__aicsStorageError('backup_restore_models_failed', error));
           });
         };
         transaction.onerror = function () {
