@@ -29,6 +29,8 @@ function makeDeps(overrides = {}) {
 
 assert.equal(isAiGenerationRoute(PATH, 'POST'), true);
 assert.equal(isAiGenerationRoute('/api/studio/generate', 'POST'), true);
+assert.equal(isAiGenerationRoute('/api/ideas/revise', 'POST'), true);
+assert.equal(isAiGenerationRoute('/api/ideas/revise', 'GET'), false);
 assert.equal(isAiGenerationRoute('/api/cms/prompt', 'POST'), false);
 const sharedUiSource = await readFile('worker/src/frontend/shared-ui.js', 'utf8');
 assert.match(sharedUiSource, /pathname === '\/api\/studio\/generate'/);
@@ -37,6 +39,11 @@ assert.match(sharedUiSource, /requestHeaders\['X-AICS-Client-ID'\]/);
 assert.match(sharedUiSource, /streamHeaders\['X-AICS-Client-ID'\]/);
 assert.equal(isAiGenerationRoute(PATH, 'GET'), false);
 assert.equal(isAiGenerationRoute('/api/users/me', 'POST'), false);
+
+// Ideas page wrapper: every /api/ideas call carries the browser id.
+const formsSource = await readFile('worker/src/frontend/ideas/forms.js', 'utf8');
+assert.match(formsSource, /headers\['X-AICS-Client-ID'\] = window\.aicsRateLimitClientId\(\)/);
+assert.match(formsSource, /path\.indexOf\('\/api\/ideas\/'\) !== 0/);
 
 // The limiter key must be the browser-generated ID, never the account subject.
 {
