@@ -167,3 +167,23 @@ index.js studio endpoints ──► resolveModel(userChoice, plan, category)
 - My Creations uses browser IndexedDB (`aics_creations_v1`). D1 backups alone do not protect that browser-local data; export/import and recovery must be designed and tested separately.
 - Before any production deployment or database migration, require an explicit environment/target check, reviewed migration plan, suitable backup, a tested recovery path, and owner approval for the named operation.
 - Never use documentation checks or offline tests as evidence that production is safe to change. Keep database and Cloudflare operations outside this repository-only safety workflow.
+
+## Stage pages (M1 → M2 → M3)
+
+Each Studio is served as three separate stage pages instead of one page with a main input:
+
+| Route | Stage | Input | Gate |
+| --- | --- | --- | --- |
+| `/app/<studio>/m1` | M1 Input | Studio-owned brief fields | none |
+| `/app/<studio>/m2` | M2 Script | approved M1 artifact only | M1 approved |
+| `/app/<studio>/m3` | M3 Video / Production Plan | approved M2 artifact only | M2 approved |
+
+Implementation:
+
+- `worker/src/models/registry.js` is the single source of stage metadata; `config/studios.js` re-exports it. Every stage carries `enabled`; Subtitle ships all three stages disabled.
+- `worker/src/frontend/models/stage-page.js` composes the page (sidebar, model select, gate lock, fields, advanced block, result pane, plans, command bar). `renderStageFields` returns an empty string for M2/M3, so a stage page can never render a main input.
+- `worker/src/frontend/studios/<studio>/stages.js` is the Studio-owned field schema (P10). `studioPages.js` loads it through `STAGE_CONFIG_LOADERS`; unknown or disabled stages resolve to `null` and fall through to `404 STUDIO_NOT_FOUND`.
+- `worker/src/frontend/models/stage-ui.js` holds the pure gate helpers (`canGenerate`, `canApprove`, `canEdit`, `nextVersion`, `isStaleRecord`, `cascadeTargets`) plus the browser script that binds buttons and reads `AICS_ARTIFACTS`.
+- Approving a stage cascades its downstream records to stale (`AICS_MODEL_CLIENT.cascadeStale`).
+- `worker/src/frontend/studios/story/stage-handler.js` maps the three story stages onto `/api/studio/story/generate` and `/api/studio/story/video`. Other Studios currently ship stage configs only; their handlers are still open.
+- `POST /api/production-plans/run` (`routes/productionPlans.routes.js`) runs the shared Image / Voice / Subtitle plans with auth, a plan allowlist and a per-plan studio matrix. Results stay in the browser (`AICS_PLANS.saveResult`); nothing is persisted server-side.
