@@ -42,8 +42,7 @@ assert.deepEqual(
 assert.ok(IDEA_TARGETS.some((target) => target.id === 'subtitle' && target.transport === 'none'));
 assert.ok(ideaUi.includes('IDEA_PAGE_DATA'), 'handoff targets must come from the injected registry');
 assert.ok(!/var TARGET_STUDIOS=\[/.test(ideaUi), 'no second hardcoded target list');
-assert.match(ideaUi, /if\((
-existing&&existing\.data\)\|\|hasLegacy\)\{/, 'handoff must detect an existing IndexedDB or legacy draft');
+assert.match(ideaUi, /if\(\(existing&&existing\.data\)\|\|hasLegacy\)\{/, 'handoff must detect an existing IndexedDB or legacy draft');
 assert.match(ideaUi, /if\(!confirm\(/, 'handoff must ask before replacing an existing draft');
 assert.match(ideaUi, /Cancel လုပ်လျှင် မူလ Draft ကို မပြောင်းပါ/, 'handoff cancellation must preserve the existing draft');
 assert.match(ideaUi, /return false;/, 'handoff cancellation must stop the replacement');
