@@ -3,6 +3,7 @@ name: Ideas markup fix (one-time)
 # Temporary workflow: applies the reviewed one-character attribute fix to
 # worker/src/frontend/ideas.js, runs the idea suite plus the security suite,
 # commits only when everything is green, then deletes itself and its runner.
+# Retry 1: the first runner had a mistyped anchor, so nothing was committed.
 on:
   push:
     paths:

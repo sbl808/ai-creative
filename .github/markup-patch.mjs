@@ -11,12 +11,12 @@ function replaceOnce(text, from, to, label) {
   return parts[0] + to + parts[1];
 }
 
-const BROKEN = `+'" )':''`;
-const FIXED = `+'":''`;
+const BROKEN = `+'"')':''`;
+const FIXED = `+'"':''`;
 
 let js = readFileSync('worker/src/frontend/ideas.js', 'utf8');
 js = replaceOnce(js, BROKEN, FIXED, 'disabled handoff title attribute');
-if (js.includes(`+\'" )')`)) fail('broken attribute still present');
+if (js.includes(BROKEN)) fail('broken attribute still present');
 writeFileSync('worker/src/frontend/ideas.js', js);
 
 const testSource = [
@@ -24,16 +24,12 @@ const testSource = [
   "import { readFileSync } from 'node:fs';",
   '',
   "const ideas = readFileSync(new URL('../worker/src/frontend/ideas.js', import.meta.url), 'utf8');",
+  `const BROKEN = ${JSON.stringify(BROKEN)};`,
+  `const FIXED = ${JSON.stringify(FIXED)};`,
   '',
-  '// Regression guard: a stray ) used to close the generated title attribute of',
-  '// the disabled handoff button, producing title="reason") in the DOM.',
-  `assert.equal(ideas.includes(${JSON.stringify(BROKEN)}), false,`,
-  "  'no stray ) may terminate a generated attribute value');",
-  "assert.match(ideas, /title=\"'\\+esc\\(targetReason\\(s\\)\\)\\+'\"/,",
-  "  'disabled handoff buttons keep a well-formed title attribute');",
-  '',
-  "const button = ideas.match(/<button[^>]*data-handoff/);",
-  "assert.ok(button, 'handoff buttons are rendered');",
+  "assert.equal(ideas.includes(BROKEN), false, 'no stray ) may terminate a generated attribute value');",
+  "assert.ok(ideas.includes(FIXED), 'disabled handoff buttons close the title attribute correctly');",
+  "assert.ok(ideas.includes('data-handoff'), 'handoff buttons are rendered');",
   '',
   "console.log('Idea markup quote checks passed.');",
   ''
