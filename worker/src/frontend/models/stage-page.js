@@ -4,6 +4,7 @@ import { renderSidebar } from '../shared.js';
 import { modelsStorageScript } from '../storage/models.js';
 import { modelClientScript } from './client.js';
 import { stageUiScript } from './stage-ui.js';
+import { planClientScript } from './plan-client.js';
 import {
   MODEL_SHELL_CSS, renderModelHeader, renderWorkflowNav, renderModelSelect,
   renderStageLock, renderStageFields, renderAdvancedSection, renderCommandBar,
@@ -84,6 +85,6 @@ export function renderStagePage({
     + escapeHtml(studioName || studioId) + '</span></div></header>'
     + '<div class="layout">' + renderSidebar(studioId, { variant: 'studio' })
     + '<main class="main aics-main">' + body + '</main></div></div>\n'
-    + '<script>' + modelsStorageScript() + modelClientScript() + stageUiScript() + '</script>\n'
+    + '<script>' + modelsStorageScript() + modelClientScript() + planClientScript() + stageUiScript() + '</script>\n'
     + navScript + '\n</body>\n</html>';
 }

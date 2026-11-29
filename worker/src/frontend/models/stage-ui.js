@@ -199,6 +199,25 @@ export function stageUiScript() {
     }).then(refresh);
   }
 
+  function runPlan(planId) {
+    if (!window.AICS_PLAN_CLIENT) { window.alert('Plan client မချိတ်ရသေးပါ။'); return Promise.resolve(); }
+    var body = document.querySelector('.aics-result-body');
+    var prompt = body ? String(body.textContent || '').slice(0, 4000) : '';
+    var panel = document.querySelector('[data-plan="' + planId + '"] .aics-plan-body');
+    if (panel) panel.innerHTML = '<p class="aics-command-bar-note">' + planId + ' plan မောင်းနေသည်…</p>';
+    return window.AICS_PLAN_CLIENT.run({
+      planId: planId, studioId: studio, attachTo: stage, prompt: prompt || collect().idea || '',
+      text: prompt, config: {}
+    }).then(function (out) {
+      if (panel) {
+        panel.innerHTML = out && out.ok
+          ? '<p class="aics-command-bar-note">' + planId + ' plan ပြီးပါပြီ — ရလဒ်ကို browser ထဲ သိမ်းထားသည်။</p>'
+          : '<p class="aics-command-bar-note">' + planId + ' plan မအောင်မြင်ပါ: ' + ((out && out.error) || 'error') + '</p>';
+      }
+      return out;
+    });
+  }
+
   document.addEventListener('click', function (event) {
     var btn = event.target && event.target.closest ? event.target.closest('[data-action]') : null;
     if (!btn) return;
@@ -206,6 +225,11 @@ export function stageUiScript() {
     if (action === 'generate' || action === 'regenerate') { event.preventDefault(); generate(); }
     if (action === 'approve') { event.preventDefault(); approve(); }
     if (action === 'edit') { event.preventDefault(); edit(); }
+    if (action === 'plan-generate') {
+      event.preventDefault();
+      var host = btn.closest ? btn.closest('[data-plan]') : null;
+      if (host) runPlan(host.getAttribute('data-plan'));
+    }
   });
 
   refresh();
