@@ -102,9 +102,10 @@ export const STUDIO_MODEL_STAGES = {
     m3: { enabled: true, outputKind: 'image_production_plan' },
   },
   voice: {
-    m1: { enabled: false, outputKind: 'voice_brief' },
-    m2: { enabled: false, outputKind: 'voice_script' },
-    m3: { enabled: false, outputKind: 'voice_production_plan' },
+    // Phase 8 rollout: Voice uses a production plan as Model 3.
+    m1: { enabled: true, outputKind: 'voice_brief' },
+    m2: { enabled: true, outputKind: 'voice_script' },
+    m3: { enabled: true, outputKind: 'voice_production_plan' },
   },
   subtitle: {
     m1: { enabled: false, outputKind: 'subtitle_source' },
