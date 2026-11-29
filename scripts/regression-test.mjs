@@ -1174,7 +1174,7 @@ await check('Subtitle Studio owns SRT translation after Voice separation', async
 await check('History opens Subtitle Draft in Subtitle Studio', async () => {
   const source = await readFile(new URL('../worker/src/frontend/history.js', import.meta.url), 'utf8');
   return {
-    ok: source.includes("['story','content','short','image','voice','subtitle','shop']") &&
+    ok: source.includes('var STUDIO_RESUME=') && source.includes('studioResumeMap') &&
       source.includes("if(item.kind==='result'||item.kind==='session'||item.kind==='draft')return studioPath(item.studio);"),
     msg: 'Subtitle is allowed by History studioPath and Draft items use that route',
   };

@@ -31,3 +31,5 @@ jobs:
         run: node --experimental-default-type=module scripts/studio-handlers-test.mjs
       - name: Run studio entry routing tests
         run: node --experimental-default-type=module scripts/studio-entry-test.mjs
+      - name: Run stage draft restore tests
+        run: node --experimental-default-type=module scripts/stage-restore-test.mjs

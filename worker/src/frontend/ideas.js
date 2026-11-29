@@ -155,7 +155,7 @@ function handoffIdea(index,studio){
   if(!draft)throw new Error('unsupported_studio');
   return window.AICS_STUDIO_DRAFTS.save(studio,draft).then(function(){
    showStatus('Idea ကို '+target.label+' Studio ရဲ့ IndexedDB Draft ထဲ ပို့ပြီးပါပြီ။');
-   location.href='/app/'+studio;
+   location.href='/app/'+studio+(studio==='story'?'':'/m1');
    return true;
   });
  }).catch(function(){showStatus('Studio သို့ Idea ပို့မရပါ။ Browser Storage နေရာလွတ်နှင့် permission ကို စစ်ပါ။',true);})
