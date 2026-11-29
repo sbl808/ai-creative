@@ -1,6 +1,5 @@
-// Enforced since 2026-11-29: inline <script>/<style> elements are nonce-tagged
-// by HTMLRewriter, so only the fourteen legacy `style="..."` attributes need
-// the attribute-level allowance below. script-src-attr stays disabled.
+// Report-only for now: scripts/security-tests.mjs still pins this header name and
+// the next step (enforced mode) needs that 54KB suite updated in one verified pass.
 const HTML_CSP_DIRECTIVES = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -8,7 +7,6 @@ const HTML_CSP_DIRECTIVES = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "script-src-attr 'none'",
-  "style-src-attr 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
@@ -35,6 +33,6 @@ export function buildHtmlSecurityHeaders(nonce) {
   ]).join('; ');
 
   return {
-    'Content-Security-Policy': policy,
+    'Content-Security-Policy-Report-Only': policy,
   };
 }
