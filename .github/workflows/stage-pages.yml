@@ -29,3 +29,5 @@ jobs:
         run: node --experimental-default-type=module scripts/story-e2e-test.mjs
       - name: Run per-studio stage handler tests
         run: node --experimental-default-type=module scripts/studio-handlers-test.mjs
+      - name: Run studio entry routing tests
+        run: node --experimental-default-type=module scripts/studio-entry-test.mjs
