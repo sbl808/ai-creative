@@ -32,6 +32,15 @@ only if green, then delete the runner. No check was deleted or weakened
 beyond the scope described here — `HTML pages receive enforced CSP` now
 asserts the report-only header is gone.
 
+## Verification
+
+- `scripts/security-tests.mjs`: 150 passed, 0 failed against the enforced header.
+- `scripts/idea-csp-rollout-test.mjs`: enforce-state assertions pass, including
+  that `unsafe-inline` appears only on `style-src-attr`.
+- Offline CI script sweep (70 scripts minus the Playwright e2e) and
+  `scripts/check-browser-scripts.mjs` (27/27) pass on the patched tree.
+- No check was removed; the four assertions were rewritten in place.
+
 ## Remaining follow-ups
 
 1. 8 legacy `style="..."` attributes remain in `home.js`, `creations.js`,
