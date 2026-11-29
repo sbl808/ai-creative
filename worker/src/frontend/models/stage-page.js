@@ -1,6 +1,9 @@
 // Shared stage page template (T3) — one page per Model stage (/app/<studio>/<m1|m2|m3>).
 // Presentation only: no IndexedDB, no fetch. Behavior lives in stage-ui.js (T6).
 import { renderSidebar } from '../shared.js';
+import { modelsStorageScript } from '../storage/models.js';
+import { modelClientScript } from './client.js';
+import { stageUiScript } from './stage-ui.js';
 import {
   MODEL_SHELL_CSS, renderModelHeader, renderWorkflowNav, renderModelSelect,
   renderStageLock, renderStageFields, renderAdvancedSection, renderCommandBar,
@@ -75,10 +78,12 @@ export function renderStagePage({
     + '<title>' + escapeHtml((cfg.title || (studioId + ' ' + modelId)) + ' — AI Creative Studio') + '</title>\n'
     + '<style>' + MODEL_SHELL_CSS + STAGE_PAGE_CSS
     + 'body{margin:0;font-family:"Noto Sans Myanmar","Roboto","Segoe UI",Arial,sans-serif;background:var(--aics-bg,#0b1020);color:var(--aics-text,#edf2fa);font-size:14px;line-height:1.6}'
-    + '</style>\n</head>\n<body>\n'
+    + '</style>\n</head>\n'
+    + '<body data-studio="' + escapeHtml(studioId) + '" data-stage="' + escapeHtml(modelId) + '">'
     + '<div class="aics-app"><header class="header aics-header"><div class="aics-brand"><span class="aics-title">'
     + escapeHtml(studioName || studioId) + '</span></div></header>'
     + '<div class="layout">' + renderSidebar(studioId, { variant: 'studio' })
     + '<main class="main aics-main">' + body + '</main></div></div>\n'
+    + '<script>' + modelsStorageScript() + modelClientScript() + stageUiScript() + '</script>\n'
     + navScript + '\n</body>\n</html>';
 }

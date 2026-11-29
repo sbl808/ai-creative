@@ -1,0 +1,77 @@
+// T6 — stage actions and approval gates (pure rules + page wiring).
+import assert from 'node:assert/strict';
+import {
+  stageStateFor, canGenerate, canApprove, canEdit, nextVersion, isStaleRecord, splitByModel,
+} from '../worker/src/frontend/models/stage-ui.js';
+import { getStagePage } from '../worker/src/frontend/studioPages.js';
+
+const failures = [];
+async function check(name, fn) {
+  try { await fn(); console.log('  ✔ ' + name); }
+  catch (error) { failures.push(name + ': ' + error.message); console.log('  ✘ ' + name); }
+}
+
+const rec = (modelId, version, state) => ({ artifactId: 'a-' + modelId, modelId, version, state, contentHash: 'h' + version });
+
+async function main() {
+  await check('state derives from records (approved wins, revoked resets)', () => {
+    assert.equal(stageStateFor([]), 'empty');
+    assert.equal(stageStateFor([rec('M1', 1, 'generated')]), 'generated');
+    assert.equal(stageStateFor([rec('M1', 1, 'generated'), rec('M1', 1, 'approved')]), 'approved');
+    assert.equal(stageStateFor([rec('M1', 2, 'stale')]), 'stale');
+    assert.equal(stageStateFor([rec('M1', 3, 'revoked')]), 'empty');
+  });
+
+  await check('M2/M3 cannot generate without an approved upstream', () => {
+    assert.equal(canGenerate({ modelId: 'M1', states: {} }), true);
+    assert.equal(canGenerate({ modelId: 'M2', states: { M1: 'generated' } }), false);
+    assert.equal(canGenerate({ modelId: 'M2', states: { M1: 'approved' } }), true);
+    assert.equal(canGenerate({ modelId: 'M3', states: { M2: 'generated' } }), false);
+    assert.equal(canGenerate({ modelId: 'M3', states: { M2: 'approved' } }), true);
+  });
+
+  await check('approve only after generate, never twice', () => {
+    assert.equal(canApprove({ modelId: 'M1', state: 'empty' }), false);
+    assert.equal(canApprove({ modelId: 'M1', state: 'generated' }), true);
+    assert.equal(canApprove({ modelId: 'M1', state: 'stale' }), true);
+    assert.equal(canApprove({ modelId: 'M1', state: 'approved' }), false);
+  });
+
+  await check('edit bumps to a new version', () => {
+    assert.equal(nextVersion(null), 1);
+    assert.equal(nextVersion({ version: 1 }), 2);
+    assert.equal(canEdit({ state: 'empty' }), false);
+    assert.equal(canEdit({ state: 'approved' }), true);
+  });
+
+  await check('stale is detected against the upstream ref', () => {
+    const record = { upstreamRef: { artifactId: 'u1', version: 1, contentHash: 'abc' } };
+    assert.equal(isStaleRecord(record, { artifactId: 'u1', version: 1, contentHash: 'abc' }), false);
+    assert.equal(isStaleRecord(record, { artifactId: 'u1', version: 2, contentHash: 'abc' }), true);
+    assert.equal(isStaleRecord(record, null), false);
+  });
+
+  await check('records split per model', () => {
+    const grouped = splitByModel([rec('M1', 1, 'generated'), rec('M2', 1, 'generated'), rec('M2', 2, 'approved')]);
+    assert.equal(grouped.M1.length, 1);
+    assert.equal(grouped.M2.length, 2);
+  });
+
+  await check('stage page carries wiring and scripts', async () => {
+    const html = await getStagePage('story', 'm2');
+    assert.match(html, /<body data-studio="story" data-stage="M2">/);
+    assert.match(html, /AICS_STAGE_HANDLERS/);
+    assert.match(html, /AICS_MODEL_CLIENT/);
+    assert.match(html, /data-action="approve"/);
+    assert.doesNotMatch(html, /data-field="idea"/);
+  });
+
+  if (failures.length) {
+    console.error('\n' + failures.length + ' failure(s):');
+    for (const failure of failures) console.error(' - ' + failure);
+    process.exit(1);
+  }
+  console.log('\nstage-ui-test: all checks passed');
+}
+
+main();

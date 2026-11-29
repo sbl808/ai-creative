@@ -88,7 +88,7 @@ async function main() {
     assert.match(html, /data-model-select="true"/);
     assert.match(html, /aics-model-nav/);
     assert.match(html, /\/app\/story/);
-    assert.doesNotMatch(html, /undefined/);
+    assert.doesNotMatch(html, />undefined</);
   });
 
   await check('M2 page carries no main input field', async () => {
