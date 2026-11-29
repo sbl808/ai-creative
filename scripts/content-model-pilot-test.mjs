@@ -42,10 +42,10 @@ test('content gates follow story semantics', () => {
   assert.ok(CONTENT_MODEL_PILOT_SCRIPT.includes('markStale'));
 });
 
-test('only story and content have model stages enabled', () => {
+test('story, content and short have model stages enabled', () => {
   for (const studioId of Object.keys(STUDIO_MODEL_STAGES)) {
     const stages = getStudioModelStages(studioId);
-    const expected = studioId === 'story' || studioId === 'content';
+    const expected = ['story', 'content', 'short'].includes(studioId);
     for (const modelId of ['m1', 'm2', 'm3']) {
       assert.equal(stages[modelId].enabled, expected, `${studioId}.${modelId}`);
     }
