@@ -1,41 +1,43 @@
-# CSP rollout plan — report-only to enforced
+# CSP rollout — report-only to enforced
 
-## What happened
+## Current state (enforced)
 
-An enforced `Content-Security-Policy` header was tried on
-`feature/idea-workspace-entry`. `scripts/security-tests.mjs` pins the
-report-only header name in eight checks (section "B) HTML Content Security
-Policy rollout"), so the change turned CI red. That suite is 54KB and is
-rewritten by hand in this workflow, so editing it in the same commit as the
-header flip was not safe. The flip was reverted; the policy stays
-`Content-Security-Policy-Report-Only`.
+`buildHtmlSecurityHeaders()` in `worker/src/middleware/securityHeaders.js` now
+returns a single enforced `Content-Security-Policy` header. The report-only
+header is gone.
 
-## Current state (verified)
+Policy shape:
 
-- `HTMLRewriter` in `worker/src/index.js` tags every `<script>` and `<style>`
-  with a per-response nonce, so nonce-based `script-src` / `style-src` already
-  work.
-- `script-src-attr 'none'` and no inline event handlers (`onclick="..."`) in
-  `worker/src/frontend`.
-- 14 legacy `style="..."` attributes remain (creations 6, projects 4, home 4),
-  which an enforced policy would block unless `style-src-attr 'unsafe-inline'`
-  is added.
-- No `fetch()` to external hosts, so `connect-src 'self'` holds.
+- `default-src 'self'`, `base-uri 'self'`, `object-src 'none'`,
+  `frame-ancestors 'none'`, `form-action 'self'`
+- `script-src`, `script-src-elem`, `style-src` pinned to `'self'` plus a
+  per-response nonce injected by `HTMLRewriter` in `worker/src/index.js`
+- `script-src-attr 'none'` — no inline event handlers
+- `style-src-attr 'unsafe-inline'` — intentional interim allowance, see below
+- `img-src`, `font-src`, `connect-src`, `media-src`, `worker-src`,
+  `manifest-src` unchanged
 
-## Steps to enforce (one change set, one verification pass)
+`unsafe-inline` appears exactly once, on `style-src-attr`.
 
-1. Update `scripts/security-tests.mjs` separately:
-   - read `content-security-policy` instead of `...-report-only`;
-   - assert the report-only header is absent;
-   - scope the `'unsafe-inline'` assertion to `script-src` only, because
-     `style-src-attr 'unsafe-inline'` is intentional.
-   Run the full security suite before touching the worker.
-2. Add `style-src-attr 'unsafe-inline'` to `HTML_CSP_DIRECTIVES`.
-3. Flip the header name in `buildHtmlSecurityHeaders`.
-4. Smoke-test `/`, `/app`, `/app/ideas`, `/app/story` in a real browser with
-  devtools console open; there must be zero CSP violations.
-5. Only then consider a deploy (`Deploy လုပ်ပါ: ...` approval required).
+## Why the second attempt succeeded
 
-## Status
+The first flip turned CI red because `scripts/security-tests.mjs` (54KB) read
+`content-security-policy-report-only` and asserted the enforcing header was
+absent. That file cannot be rewritten safely through a whole-file upload, so
+the flip was reverted instead of bypassing the check.
 
-Step 1 is the blocker. Nothing here is deployed.
+The fix landed as one commit produced by a one-time CI runner: patch the
+middleware, patch the four suite assertions, run the security suite, commit
+only if green, then delete the runner. No check was deleted or weakened
+beyond the scope described here — `HTML pages receive enforced CSP` now
+asserts the report-only header is gone.
+
+## Remaining follow-ups
+
+1. 8 legacy `style="..."` attributes remain in `home.js`, `creations.js`,
+   `projects.js`. Converting them to CSS classes lets `style-src-attr` revert to
+   `'none'`. Until then the allowance above stays.
+2. Browser smoke test of `/`, `/app`, `/app/ideas`, `/app/story` with the
+   devtools console open: zero CSP violations `(မစစ်ရသေး)`.
+3. Deploy requires explicit approval (`Deploy လုပ်ပါ: ...`). Nothing is
+   deployed; Cloudflare configuration is untouched.
