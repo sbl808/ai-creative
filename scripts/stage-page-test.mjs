@@ -1,0 +1,91 @@
+// T2 — shared stage shell components (pure markup, no DOM).
+import assert from 'node:assert/strict';
+import {
+  MODEL_SHELL_CSS, renderStageFields, renderAdvancedSection, renderCommandBar,
+  renderModelSelect, renderResultPane, renderStageLock,
+} from '../worker/src/frontend/models/model-shell.js';
+import { getStudioModels } from '../worker/src/models/registry.js';
+
+const failures = [];
+async function check(name, fn) {
+  try { await fn(); console.log('  ✔ ' + name); }
+  catch (error) { failures.push(name + ': ' + error.message); console.log('  ✘ ' + name); }
+}
+
+async function main() {
+  await check('M1 renders input, select and textarea fields', () => {
+    const html = renderStageFields({
+      modelId: 'M1',
+      fields: [
+        { name: 'idea', label: 'Idea', type: 'textarea', placeholder: 'Idea ရေးပါ' },
+        { name: 'storyType', label: 'Type', type: 'select', value: '2', options: [{ value: '1', label: 'A' }, { value: '2', label: 'B' }] },
+        { name: 'audience', label: 'Audience', type: 'text' },
+      ],
+    });
+    assert.match(html, /data-owner="M1"/);
+    assert.match(html, /<textarea[^>]*data-field="idea"/);
+    assert.match(html, /<select[^>]*data-field="storyType"/);
+    assert.match(html, /<option value="2" selected>/);
+    assert.match(html, /<input[^>]*data-field="audience"/);
+  });
+
+  await check('M2 and M3 never expose a main input', () => {
+    const fields = [{ name: 'idea', label: 'Idea', type: 'textarea' }];
+    assert.equal(renderStageFields({ modelId: 'M2', fields }), '');
+    assert.equal(renderStageFields({ modelId: 'M3', fields }), '');
+    assert.doesNotMatch(renderStageLock({ modelId: 'M2', upstreamLabel: 'M1' }), /textarea|data-field/);
+  });
+
+  await check('advanced section is collapsible and optional', () => {
+    const html = renderAdvancedSection({ groups: [{ title: 'Tone', fields: [{ name: 'tone', label: 'Tone', type: 'select', options: ['calm', 'warm'] }] }] });
+    assert.match(html, /<details class="aics-advanced"/);
+    assert.match(html, /data-field="tone"/);
+    assert.equal(renderAdvancedSection({ groups: [] }), '');
+  });
+
+  await check('command bar wraps generate / approve actions', () => {
+    const html = renderCommandBar({ canGenerate: true, canApprove: false, approved: false, note: 'Approve လိုအပ်သည်' });
+    assert.match(html, /data-command-bar="true"/);
+    assert.match(html, /data-action="generate"/);
+    assert.match(html, /data-action="approve" disabled/);
+    assert.match(html, /Approve လိုအပ်သည်/);
+  });
+
+  await check('model select marks active stage and disables off stages', () => {
+    const models = getStudioModels('story');
+    const html = renderModelSelect({ models, activeModel: 'M2' });
+    assert.match(html, /data-model-select="true"/);
+    assert.match(html, /<option value="M2" selected>/);
+    const subtitleModels = getStudioModels('subtitle');
+    const subtitleHtml = renderModelSelect({ models: subtitleModels, activeModel: 'M1' });
+    assert.match(subtitleHtml, /<option value="M2" disabled>/);
+  });
+
+  await check('result pane shows empty hint or artifact meta', () => {
+    assert.match(renderResultPane({ modelId: 'M1', outputKind: 'story_brief' }), /data-empty="true"/);
+    const html = renderResultPane({
+      modelId: 'M2', outputKind: 'story_script',
+      artifact: { id: 'a1', version: 2, hash: 'abcdef0123456789', state: 'approved', content: '<b>x</b>' },
+    });
+    assert.match(html, /data-artifact-id="a1"/);
+    assert.match(html, /v2/);
+    assert.match(html, /approved/);
+    assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
+  });
+
+  await check('shell CSS carries mobile-first breakpoints', () => {
+    assert.match(MODEL_SHELL_CSS, /max-width:390px/);
+    assert.match(MODEL_SHELL_CSS, /min-width:768px/);
+    assert.match(MODEL_SHELL_CSS, /\.aics-command-bar/);
+    assert.match(MODEL_SHELL_CSS, /min-height:44px/);
+  });
+
+  if (failures.length) {
+    console.error('\n' + failures.length + ' failure(s):');
+    for (const failure of failures) console.error(' - ' + failure);
+    process.exit(1);
+  }
+  console.log('\nstage-page-test: all checks passed');
+}
+
+main();
