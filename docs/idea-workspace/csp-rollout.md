@@ -15,18 +15,18 @@ gone.
 
 ## Browser smoke (verified)
 
-Method, run against the worker at `999c0bf`:
+Method, run against the merged tree at `999c0bf`:
 
 1. `worker.fetch` renders `/`, `/app`, `/app/ideas`, `/app/creations`,
    `/app/projects`, `/app/story` with a signed `aics_token` cookie, producing the
-   real HTML and the real `Content-Security-Policy` header (same nonce).
-2. A local HTTP server replays each response with that header, with one added
-   nonce-tagged probe script listening on `securitypolicyviolation` and writing
+   real HTML and the real `Content-Security-Policy` header.
+2. A local HTTP server replays each response with that header plus one
+   nonce-tagged probe script that listens on `securitypolicyviolation` and writes
    the violations into a `data-csp` attribute.
-3. Headless Chromium (`--headless=new --dump-dom`) loads each page; the attribute
-   is read back from the dumped DOM.
-4. Negative control: a page with an un-nonced inline script plus an inline event
-   handler reports `[script-src-elem|inline]`, proving the capture works.
+3. Headless Chromium (`--headless=new --dump-dom`) loads each page and the
+   attribute is read back from the dumped DOM.
+4. Negative control: a page with an un-nonced inline script reports
+   `[script-src-elem|inline]`, proving the capture actually fires.
 
 | Page | CSP violations |
 | --- | --- |
@@ -38,42 +38,42 @@ Method, run against the worker at `999c0bf`:
 | `/app/story` | 0 |
 | negative control | 1 (expected) |
 
-Every page is a single document with all scripts and styles inline and nonce
--tagged, so nothing depends on a 404 asset: the smoke covers the whole document
-as served.
+Every page is a single document with all scripts and styles inline and
+nonce-tagged, so nothing depends on an external asset: the smoke covers the
+whole document as served.
 
 ## Inline style attribute inventory (why the allowance stays)
 
-`style="..."` appears **115 times across 16 frontend files**, not 8:
+`style="..."` appears on **115 lines (121 attributes) across 16 frontend files**:
 
-| File | Attributes |
+| File | Lines |
 | --- | --- |
 | `studios/content/ui.js` | 18 |
 | `storage/backup/recovery-ui.js` | 14 |
-| `studios/image/model-pilot.js` | 11 |
 | `studios/voice/model-pilot.js` | 11 |
 | `studios/shop/model-pilot.js` | 11 |
+| `studios/image/model-pilot.js` | 11 |
+| `studios/story/model-pilot.js` | 10 |
 | `studios/short/model-pilot.js` | 10 |
 | `studios/content/model-pilot.js` | 10 |
-| `studios/story/model-pilot.js` | 10 |
 | `studios/content/fragments.js` | 6 |
 | `creations.js` | 4 |
 | `studios/story-video-plan/ui.js` | 3 |
-| `home.js` | 2 |
 | `projects.js` | 2 |
+| `home.js` | 2 |
 | `studios/content/page.js` | 1 |
 | `studios/subtitle/ui.js` | 1 |
 | `studios/voice/helpers.js` | 1 |
 
-`element.style.x = ...` assignments are CSSOM, not style attributes, and are not
-blocked by `style-src-attr`; only the literal attributes matter.
+`element.style.x = ...` assignments are CSSOM writes, not style attributes, and
+are not blocked by `style-src-attr`; only literal attributes matter.
 
 ## Next step to remove the allowance
 
-Convert the 115 attributes to classes (and to `hidden` or a `.aics-hidden`
-utility for `display:none` placeholders), then drop `style-src-attr` entirely.
-That is a separate change set: it touches studio UIs, model-pilot panels and the
-backup recovery dialog, so it needs its own smoke run per studio page.
+Convert the attributes to classes (and `display:none` placeholders to `hidden`
+or an `.aics-hidden` utility), then drop `style-src-attr` entirely. That is a
+separate change set: it touches the content UI, model-pilot panels and the backup
+recovery dialog, and needs its own smoke run per studio page.
 
 ## Deploy
 
