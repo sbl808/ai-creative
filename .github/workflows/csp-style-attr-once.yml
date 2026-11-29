@@ -1,0 +1,50 @@
+name: CSP style-attribute once
+# One-shot: converts the remaining literal style="..." attributes to utility
+# classes, flips style-src-attr to 'none', runs the contracts, commits, then
+# deletes itself. Triggered by a push to the feature branch; the commit it
+# makes is pushed with GITHUB_TOKEN, so it does not retrigger.
+on:
+  push:
+    branches:
+      - feature/csp-style-attr
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: ${{ !contains(github.event.head_commit.message, '[skip csp]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/csp-style-attr
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply the conversion
+        run: node .github/csp-style-attr-transform.mjs . --apply
+      - name: Flip CSP and update assertions
+        run: node .github/csp-finalize.mjs .
+      - name: Contracts
+        run: |
+          node --experimental-default-type=module scripts/security-tests.mjs
+          node --experimental-default-type=module scripts/idea-csp-rollout-test.mjs
+          node scripts/check-browser-scripts.mjs
+          for f in scripts/idea-*.mjs scripts/ideas-contract-test.mjs; do
+            node --experimental-default-type=module "$f"
+          done
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A worker/src scripts
+          git commit -m "refactor(csp): replace inline style attributes with utilities and enforce style-src-attr 'none'"
+          git push origin HEAD:feature/csp-style-attr
+      - name: Remove this one-shot tooling
+        run: |
+          git rm -q .github/workflows/csp-style-attr-once.yml .github/csp-style-attr-transform.mjs .github/csp-finalize.mjs
+          git commit -m "chore(csp): drop one-shot conversion tooling"
+          git push origin HEAD:feature/csp-style-attr
