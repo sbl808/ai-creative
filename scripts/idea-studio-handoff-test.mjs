@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { ideaTargetView } from '../worker/src/frontend/ideas/targets.js';
+import { getIdeaDraftAdapter } from '../worker/src/frontend/ideas/adapters/index.js';
 
 const source = readFileSync(new URL('../worker/src/frontend/ideas.js', import.meta.url), 'utf8');
 const start = source.indexOf('var TARGET_STUDIOS=');
@@ -16,6 +17,7 @@ const context = {
   generatedBrief: { category: 'content', formData: { audience: 'လူငယ်', topic: 'စမ်းသပ်ချက်' } },
   makeResult: (idea) => ({ ...idea }),
   PAGE_DATA,
+  getIdeaDraftAdapter,
   window: {
     AICS_IDEA_PAGE_DATA: ideaTargetView(),
     AICS_STUDIO_DRAFTS: {
@@ -61,6 +63,7 @@ assert.equal(context.location.href, '/app/shop/m1');
 
 const storyContext = {
   PAGE_DATA,
+  getIdeaDraftAdapter,
   generated: context.generated,
   generatedBrief: context.generatedBrief,
   makeResult: context.makeResult,

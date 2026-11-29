@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIdeasOutput, validateIdeasBrief } from '../worker/src/core/ideas.js';
 import { IDEA_TARGETS, listHandoffTargetIds } from '../worker/src/frontend/ideas/targets.js';
+import { getIdeaDraftAdapter } from '../worker/src/frontend/ideas/adapters/index.js';
 
 const brief = {
   idea: 'A local education channel',
@@ -51,11 +52,11 @@ assert.match(
   /AICS_HANDOFFS\.create\(\{contractVersion:1,source:'ideas',target:'story',payload:fullPayload\}\)/,
   'Story handoff must send the complete Idea Result through the IndexedDB handoff contract'
 );
-assert.match(ideaUi, /aics_draft_content/, 'Content handoff draft key missing');
-assert.match(ideaUi, /aics_draft_short/, 'Short handoff draft key missing');
-assert.match(ideaUi, /aics_draft_image/, 'Image handoff draft key missing');
-assert.match(ideaUi, /aics_draft_shop/, 'Shop handoff draft key missing');
-assert.match(ideaUi, /aics_voice_transfer.*source:'ideas'/s, 'Voice handoff must use the Voice transfer contract');
+assert.ok(getIdeaDraftAdapter('content').legacyDraftKeys.includes('aics_draft_content'), 'Content handoff draft key missing');
+assert.ok(getIdeaDraftAdapter('short').legacyDraftKeys.includes('aics_draft_short'), 'Short handoff draft key missing');
+assert.ok(getIdeaDraftAdapter('image').legacyDraftKeys.includes('aics_draft_image'), 'Image handoff draft key missing');
+assert.ok(getIdeaDraftAdapter('shop').legacyDraftKeys.includes('aics_draft_shop'), 'Shop handoff draft key missing');
+assert.ok(getIdeaDraftAdapter('voice').legacyDraftKeys.includes('aics_voice_transfer'), 'Voice handoff must use the Voice transfer contract');
 assert.match(voiceActions, /d\.source==='ideas'[\s\S]*?VOICE_INPUTS=\{tts:d\.text/, 'Voice Idea handoff must initialize Text-to-Voice inputs');
 assert.match(voiceActions, /d\.source==='ideas'[\s\S]*?MEDIA_AUDIO=\{base64:'',mime:'',fileName:''\}/, 'Voice Idea handoff must clear stale uploaded audio');
 
