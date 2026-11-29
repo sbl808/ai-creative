@@ -1,4 +1,6 @@
-// Keep the rollout in report-only mode until inline HTML has been migrated.
+// Enforced since 2026-11-29: inline <script>/<style> elements are nonce-tagged
+// by HTMLRewriter, so only the fourteen legacy `style="..."` attributes need
+// the attribute-level allowance below. script-src-attr stays disabled.
 const HTML_CSP_DIRECTIVES = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -6,6 +8,7 @@ const HTML_CSP_DIRECTIVES = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "script-src-attr 'none'",
+  "style-src-attr 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
@@ -32,6 +35,6 @@ export function buildHtmlSecurityHeaders(nonce) {
   ]).join('; ');
 
   return {
-    'Content-Security-Policy-Report-Only': policy,
+    'Content-Security-Policy': policy,
   };
 }
