@@ -1,4 +1,4 @@
-import { BACKUP_EXPORT_VERSION, BACKUP_FORMAT_ID, BACKUP_STORE_NAMES } from './format.js';
+import { BACKUP_EXPORT_VERSION, BACKUP_EXPORT_VERSION_WITH_MODELS, BACKUP_FORMAT_ID, BACKUP_STORE_NAMES } from './format.js';
 import { STORAGE_SCHEMA_VERSION } from '../schema/version.js';
 
 const OWNER_INDEX_BY_STORE = Object.freeze({
@@ -18,7 +18,79 @@ const SCRIPT = String.raw`window.AICS_BACKUP = (function () {
   var ownerIndexes = ${JSON.stringify(OWNER_INDEX_BY_STORE)};
   var formatId = ${JSON.stringify(BACKUP_FORMAT_ID)};
   var exportVersion = ${BACKUP_EXPORT_VERSION};
+  var modelExportVersion = ${BACKUP_EXPORT_VERSION_WITH_MODELS};
   var schemaVersion = ${STORAGE_SCHEMA_VERSION};
+
+  var modelStoreNames = ['artifacts', 'artifact_approvals', 'production_plans'];
+
+  function readModels(ownerId) {
+    if (typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.open !== 'function') {
+      return Promise.resolve(null);
+    }
+    return new Promise(function (resolve, reject) {
+      var request;
+      try { request = indexedDB.open('aics_models_v1', 1); }
+      catch (error) { reject(__aicsStorageError('backup_models_read_failed', error)); return; }
+      request.onupgradeneeded = function () {
+        var db = request.result;
+        if (!db.objectStoreNames.contains('artifacts')) {
+          var artifacts = db.createObjectStore('artifacts', { keyPath: 'id' });
+          artifacts.createIndex('owner_studio_model', ['ownerId', 'studioId', 'modelId']);
+          artifacts.createIndex('owner_artifact_version', ['ownerId', 'artifactId', 'version']);
+          artifacts.createIndex('owner_updatedAt', ['ownerId', 'updatedAt']);
+        }
+        if (!db.objectStoreNames.contains('artifact_approvals')) {
+          var approvals = db.createObjectStore('artifact_approvals', { keyPath: 'id' });
+          approvals.createIndex('owner_artifact', ['ownerId', 'artifactId']);
+          approvals.createIndex('owner_at', ['ownerId', 'at']);
+        }
+        if (!db.objectStoreNames.contains('production_plans')) {
+          var plans = db.createObjectStore('production_plans', { keyPath: 'id' });
+          plans.createIndex('owner_plan', ['ownerId', 'planId']);
+          plans.createIndex('owner_studio', ['ownerId', 'studioId']);
+          plans.createIndex('owner_updatedAt', ['ownerId', 'updatedAt']);
+        }
+      };
+      request.onerror = function () {
+        reject(__aicsStorageError('backup_models_read_failed', request.error));
+      };
+      request.onblocked = function () {
+        reject(__aicsStorageError('backup_models_read_failed'));
+      };
+      request.onsuccess = function () {
+        var db = request.result;
+        var transaction;
+        try { transaction = db.transaction(modelStoreNames, 'readonly'); }
+        catch (error) { db.close(); reject(__aicsStorageError('backup_models_read_failed', error)); return; }
+        var section = {};
+        var pending = modelStoreNames.length;
+        var failed = false;
+        function done() {
+          if (failed) return;
+          db.close();
+          resolve(section);
+        }
+        modelStoreNames.forEach(function (storeName) {
+          var req;
+          try { req = transaction.objectStore(storeName).getAll(); }
+          catch (error) { failed = true; db.close(); reject(__aicsStorageError('backup_models_read_failed', error)); return; }
+          req.onerror = function () {
+            if (failed) return;
+            failed = true;
+            db.close();
+            reject(__aicsStorageError('backup_models_read_failed', req.error));
+          };
+          req.onsuccess = function () {
+            section[storeName] = (req.result || []).filter(function (record) {
+              return String((record && record.ownerId) || '') === String(ownerId);
+            });
+            pending -= 1;
+            if (pending === 0) done();
+          };
+        });
+      };
+    });
+  }
 
   function exportJson() {
     var ownerId;
@@ -60,7 +132,8 @@ const SCRIPT = String.raw`window.AICS_BACKUP = (function () {
 
         transaction.oncomplete = function () {
           if (settled) return;
-          try {
+          settled = true;
+          readModels(String(ownerId)).then(function (models) {
             var snapshot = {};
             storeNames.forEach(function (storeName) {
               snapshot[storeName] = records[storeName] || [];
@@ -73,11 +146,15 @@ const SCRIPT = String.raw`window.AICS_BACKUP = (function () {
               exportedAt: exportedAt,
               stores: snapshot
             };
-            settled = true;
+            if (models) {
+              envelope.exportVersion = modelExportVersion;
+              envelope.models = models;
+            }
             resolve(JSON.stringify(envelope, null, 2));
-          } catch (error) {
+          }).catch(function (error) {
+            settled = false;
             fail('backup_serialization_failed', error);
-          }
+          });
         };
         transaction.onerror = function () {
           fail('backup_read_failed', transaction.error);
