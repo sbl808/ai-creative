@@ -114,6 +114,10 @@ ${aicsResultLoadingHtml('storyLoading','AI ရေးသားနေသည်...'
 // ============================================================
 // 3-Model pilot card script — appended after the existing steps only,
 // and executed on DOMContentLoaded so AICS_ARTIFACTS/AICS_MODEL_CLIENT exist.
-const CONTENT_HTML = STEP1_HTML + STEP3_HTML + `<script>window.AICS_STORY_MODEL_PILOT=${STORY_MODEL_PILOT_ENABLED ? 'true' : 'false'};document.addEventListener('DOMContentLoaded',function(){${MODEL_PILOT_SCRIPT}});</script>`;
+const CONTENT_HTML = STEP1_HTML + STEP3_HTML;
 
-export { STEPS, CONTENT_HTML };
+// Pilot bootstrap lives here (not inside CONTENT_HTML) and is handed to the shared
+// shell, so Story and the other Studios inject it the same way.
+const STORY_PILOT_SCRIPT = `window.AICS_STORY_MODEL_PILOT=${STORY_MODEL_PILOT_ENABLED ? 'true' : 'false'};document.addEventListener('DOMContentLoaded',function(){${MODEL_PILOT_SCRIPT}});`;
+
+export { STEPS, CONTENT_HTML, STORY_PILOT_SCRIPT };
