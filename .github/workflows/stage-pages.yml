@@ -1,0 +1,31 @@
+# Stage pages (M1 → M2 → M3) — T11 wiring
+name: Stage Pages
+
+on:
+  push:
+    branches:
+      - main
+      - feature/universal-3-model-stage-pages
+  pull_request:
+
+jobs:
+  stage-pages:
+    name: stage page suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run stage page composition tests
+        run: node --experimental-default-type=module scripts/stage-page-test.mjs
+      - name: Run stage route tests
+        run: node --experimental-default-type=module scripts/stage-route-test.mjs
+      - name: Run stage UI gate tests
+        run: node --experimental-default-type=module scripts/stage-ui-test.mjs
+      - name: Run production plan route tests
+        run: node --experimental-default-type=module scripts/production-plan-route-test.mjs
+      - name: Run story stage e2e mapping tests
+        run: node --experimental-default-type=module scripts/story-e2e-test.mjs
+      - name: Run per-studio stage handler tests
+        run: node --experimental-default-type=module scripts/studio-handlers-test.mjs
