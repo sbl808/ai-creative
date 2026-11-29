@@ -11,10 +11,10 @@ function replaceOnce(text, from, to, label) {
   return parts[0] + to + parts[1];
 }
 
-const S = \"'\";
-const Q = '\"';
-const BROKEN = '+' + S + Q + ')' + S + ':' + S + S;
-const FIXED = '+' + S + Q + S + ':' + S + S;
+const SQ = String.fromCharCode(39);
+const DQ = String.fromCharCode(34);
+const BROKEN = '+' + SQ + DQ + ')' + SQ + ':' + SQ + SQ;
+const FIXED = '+' + SQ + DQ + SQ + ':' + SQ + SQ;
 
 let js = readFileSync('worker/src/frontend/ideas.js', 'utf8');
 js = replaceOnce(js, BROKEN, FIXED, 'disabled handoff title attribute');
