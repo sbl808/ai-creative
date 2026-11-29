@@ -29,8 +29,9 @@ var TONES=['Emotional','Funny','Epic','Motivational','Mysterious','Educational']
 
 `;
 
-const PILOT_BOOTSTRAP = SHORT_MODEL_PILOT_ENABLED
+// Pilot bootstrap is handed to the shared shell (single injection point).
+export const PILOT_BOOTSTRAP = SHORT_MODEL_PILOT_ENABLED
   ? `window.AICS_SHORT_MODEL_PILOT=true;document.addEventListener('DOMContentLoaded',function(){${SHORT_MODEL_PILOT_SCRIPT}${PLAN_RECORDER_SCRIPT}});`
   : 'window.AICS_SHORT_MODEL_PILOT=false;';
 
-export const CONSTANTS_SCRIPT = BASE_CONSTANTS_SCRIPT + '\n' + PILOT_BOOTSTRAP + '\n';
+export const CONSTANTS_SCRIPT = BASE_CONSTANTS_SCRIPT;

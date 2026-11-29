@@ -5,7 +5,7 @@ import { renderSidebar, sidebarScript, renderStudioShell, aicsResultLoadingHtml 
 import { AICS_RESULT_HUB_CSS, AICS_RESULT_HUB_SCRIPT } from '../../shared-ui.js';
 import { HOME_HTML } from './ui.js';
 import { CONSTANTS_SCRIPT } from './constants.js';
-import { STATE_SCRIPT } from './state.js';
+import { STATE_SCRIPT, PILOT_BOOTSTRAP } from './state.js';
 import { HELPERS_SCRIPT } from './helpers.js';
 import { ACTIONS_SCRIPT } from './actions.js';
 
@@ -74,7 +74,7 @@ html[data-aics-theme] .aics-app .aics-work :is(.success,.btn-success){background
 </head>
 <body>
 <div id="loginView" class="aics-login-overlay is-hidden"><div class="aics-login-box"><h2>Login လုပ်ရန် လိုအပ်ပါသည်</h2><p>Voice Studio ကို အသုံးပြုရန် Google နဲ့ Login ဝင်ပါ။</p><a href="/api/auth/login?next=/app/voice" class="btn btn-primary">Google နဲ့ Login</a></div></div>
-${renderStudioShell({id:'voice',activeId:'voice',nameMy:'အသံ Studio',desc:'Text → Voice (TTS)',icon:'🎙️',modelCat:'voice',steps:[],content:HOME_HTML})}
+${renderStudioShell({id:'voice',activeId:'voice',nameMy:'အသံ Studio',desc:'Text → Voice (TTS)',icon:'🎙️',modelCat:'voice',steps:[],content:HOME_HTML, pilotScript: PILOT_BOOTSTRAP})}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 ${sidebarScript()}
 <script>${CONSTANTS_SCRIPT}${STATE_SCRIPT}${HELPERS_SCRIPT}${AICS_RESULT_HUB_SCRIPT}${ACTIONS_SCRIPT}</script>

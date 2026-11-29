@@ -4,7 +4,7 @@
 import { renderSidebar, sidebarScript, renderStudioShell, aicsResultLoadingHtml } from '../../shared.js';
 import { STEPS, CONTENT_HTML } from './ui.js';
 import { STATE_SCRIPT } from './state.js';
-import { CONSTANTS_SCRIPT } from './constants.js';
+import { CONSTANTS_SCRIPT, PILOT_BOOTSTRAP } from './constants.js';
 import { HELPERS_SCRIPT } from './helpers.js';
 import { ACTIONS_SCRIPT } from './actions.js';
 import { SHELL_SCRIPT } from './shell.js';
@@ -194,6 +194,7 @@ ${renderStudioShell({
   modelCat: 'text',
   steps: STEPS,
   content: CONTENT_HTML,
+  pilotScript: PILOT_BOOTSTRAP,
 })}
 ${sidebarScript()}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">&#9989; ကူးယူပြီးပါပြီ</div>

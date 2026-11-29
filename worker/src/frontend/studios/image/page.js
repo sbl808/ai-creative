@@ -3,7 +3,7 @@
 // from the segment modules in the ORIGINAL source order. Byte-identical output vs v1.
 import { renderSidebar, sidebarScript, renderStudioShell, aicsResultLoadingHtml } from '../../shared.js';
 import { STEPS, STEPS_HTML } from './ui.js';
-import { STATE_SCRIPT } from './state.js';
+import { STATE_SCRIPT, PILOT_BOOTSTRAP } from './state.js';
 import { API_SCRIPT } from './api.js';
 import { ACTIONS_SCRIPT } from './actions.js';
 import { STEPPER_SCRIPT } from './stepper.js';
@@ -136,6 +136,7 @@ ${renderStudioShell({
   modelCat: 'image',
   steps: STEPS,
   content: STEPS_HTML,
+  pilotScript: PILOT_BOOTSTRAP,
 })}
 ${sidebarScript()}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">&#9989; အောင်မြင်ပါသည်</div>
