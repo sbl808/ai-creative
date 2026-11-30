@@ -196,20 +196,32 @@ export function stageUiScript() {
     });
   }
 
-  function runPlan(planId) {
+  function setPlanStatus(panel, message) {
+    if (!panel) return;
+    var status = document.createElement('p');
+    status.className = 'aics-command-bar-note';
+    status.textContent = String(message || '');
+    while (panel.firstChild) panel.removeChild(panel.firstChild);
+    panel.appendChild(status);
+  }
+
+  function runPlan(host) {
     if (!window.AICS_PLAN_CLIENT) { window.alert('Plan client မချိတ်ရသေးပါ။'); return Promise.resolve(); }
+    if (!host) return Promise.resolve();
+    var planId = String(host.getAttribute('data-plan') || '');
+    if (!planId) return Promise.resolve();
     var body = document.querySelector('.aics-result-body');
     var prompt = body ? String(body.textContent || '').slice(0, 4000) : '';
-    var panel = document.querySelector('[data-plan="' + planId + '"] .aics-plan-body');
-    if (panel) panel.innerHTML = '<p class="aics-command-bar-note">' + planId + ' plan မောင်းနေသည်…</p>';
+    var panel = host.querySelector('.aics-plan-body');
+    setPlanStatus(panel, planId + ' plan မောင်းနေသည်…');
     return window.AICS_PLAN_CLIENT.run({
       planId: planId, studioId: studio, attachTo: stage, prompt: prompt || collect().idea || '',
       text: prompt, config: {}
     }).then(function (out) {
-      if (panel) {
-        panel.innerHTML = out && out.ok
-          ? '<p class="aics-command-bar-note">' + planId + ' plan ပြီးပါပြီ — ရလဒ်ကို browser ထဲ သိမ်းထားသည်။</p>'
-          : '<p class="aics-command-bar-note">' + planId + ' plan မအောင်မြင်ပါ: ' + ((out && out.error) || 'error') + '</p>';
+      if (out && out.ok) {
+        setPlanStatus(panel, planId + ' plan ပြီးပါပြီ — ရလဒ်ကို browser ထဲ သိမ်းထားသည်။');
+      } else {
+        setPlanStatus(panel, planId + ' plan မအောင်မြင်ပါ: ' + String((out && out.error) || 'error'));
       }
       return out;
     });
@@ -225,7 +237,7 @@ export function stageUiScript() {
     if (action === 'plan-generate') {
       event.preventDefault();
       var host = btn.closest ? btn.closest('[data-plan]') : null;
-      if (host) runPlan(host.getAttribute('data-plan'));
+      if (host) runPlan(host);
     }
   });
 

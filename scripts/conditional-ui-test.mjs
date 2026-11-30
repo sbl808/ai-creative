@@ -74,5 +74,14 @@ check('browser script reevaluates on input and change and includes the resolver'
   assert.match(script,/document\.addEventListener\('input', apply\)/);
   assert.match(script,/document\.addEventListener\('change', apply\)/);
 });
+check('production plan status renders untrusted values as text without HTML parsing', () => {
+  const script = stageUiScript();
+  assert.match(script,/function setPlanStatus\\(panel, message\\)/);
+  assert.match(script,/status\\.textContent = String\\(message \\|\\| ''\\)/);
+  assert.match(script,/var panel = host\\.querySelector\\('.aics-plan-body'\\)/);
+  assert.match(script,/if \\(host\\) runPlan\\(host\\)/);
+  assert.doesNotMatch(script,/\\.innerHTML\\s*=/);
+  assert.doesNotMatch(script,/document\\.querySelector\\('\\[data-plan=/);
+});
 if(failures.length){console.error('\\n'+failures.length+' failure(s):');failures.forEach((failure)=>console.error(' - '+failure));process.exit(1);}
 console.log('conditional-ui-test: all checks passed');
