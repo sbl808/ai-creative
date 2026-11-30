@@ -11,7 +11,7 @@ const source = clientStorageScript();
 assert.ok(source.includes("indexedDB.open('aics_creations_v1', " + STORAGE_SCHEMA_VERSION + ")"));
 assert.match(source, /createObjectStore\('studio_handoffs'/);
 assert.match(source, /window\.AICS_HANDOFFS\s*=\s*\{/);
-assert.match(source, /contractVersion!==1/);
+assert.match(source, /contractVersion!==__aicsHandoffVersion/);
 assert.match(source, /owner_target_createdAt/);
 new vm.Script(source, { filename: 'client-storage.js' });
 new vm.Script(ACTIONS_SCRIPT, { filename: 'story-actions.js' });
