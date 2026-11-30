@@ -42,7 +42,7 @@ assert.deepEqual(
 );
 assert.ok(IDEA_TARGETS.some((target) => target.id === 'subtitle' && target.transport === 'none'));
 assert.ok(ideaUi.includes('IDEA_PAGE_DATA'), 'handoff targets must come from the injected registry');
-assert.match(ideaUi, /AICS_HANDOFFS\\.build\\(\\{source:'ideas',target:studio,payload:payload\\}\\)/, 'all Studio targets must use the shared envelope builder');
+assert.match(ideaUi, /AICS_HANDOFFS\.build\(\{source:'ideas',target:studio,payload:payload\}\)/, 'all Studio targets must use the shared envelope builder');
 assert.ok(!/var TARGET_STUDIOS=\[/.test(ideaUi), 'no second hardcoded target list');
 assert.match(ideaUi, /if\(\(existing&&existing\.data\)\|\|hasLegacy\)\{/, 'handoff must detect an existing IndexedDB or legacy draft');
 assert.match(ideaUi, /if\(!confirm\(/, 'handoff must ask before replacing an existing draft');
@@ -50,7 +50,7 @@ assert.match(ideaUi, /Cancel လုပ်လျှင် မူလ Draft ကိ�
 assert.match(ideaUi, /return false;/, 'handoff cancellation must stop the replacement');
 assert.match(
   ideaUi,
-  /AICS_HANDOFFS\\.create\\(fullPayload\\)/,
+  /AICS_HANDOFFS\.create\(fullPayload\)/,
   'Story handoff must send the complete Idea Result through the IndexedDB handoff contract'
 );
 assert.ok(getIdeaDraftAdapter('content').legacyDraftKeys.includes('aics_draft_content'), 'Content handoff draft key missing');
