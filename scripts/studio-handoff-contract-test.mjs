@@ -72,7 +72,11 @@ const browserContext = {
   Promise,
 };
 vm.runInNewContext(handoffsRepositoryScript(), browserContext, { filename: 'handoffs-repository.js' });
-const browserHandoff = browserContext.window.AICS_HANDOFFS.build({
+function browserBuild(input) {
+  browserContext.inputJson = JSON.stringify(input);
+  return vm.runInContext('window.AICS_HANDOFFS.build(JSON.parse(inputJson))', browserContext);
+}
+const browserHandoff = browserBuild({
   source: 'ideas',
   target: 'content',
   payload: { kind: 'idea-workspace', schemaVersion: 1 },
@@ -82,22 +86,22 @@ assert.equal(browserHandoff.contractVersion, STUDIO_HANDOFF_CONTRACT_VERSION);
 assert.equal(browserHandoff.source, 'ideas');
 assert.equal(browserHandoff.target, 'content');
 assert.equal(browserHandoff.payload.kind, 'idea-workspace');
-assert.equal(browserContext.window.AICS_HANDOFFS.build({
+assert.equal(browserBuild({
   source: 'ideas',
   target: 'story',
   payload: {},
 }).contractVersion, STUDIO_HANDOFF_CONTRACT_VERSION);
-assert.throws(() => browserContext.window.AICS_HANDOFFS.build({
+assert.throws(() => browserBuild({
   source: 'unknown',
   target: 'story',
   payload: {},
 }), /invalid_handoff_source/);
-assert.throws(() => browserContext.window.AICS_HANDOFFS.build({
+assert.throws(() => browserBuild({
   source: 'ideas',
   target: 'ideas',
   payload: {},
 }), /invalid_handoff_target/);
-assert.throws(() => browserContext.window.AICS_HANDOFFS.build({
+assert.throws(() => browserBuild({
   source: 'ideas',
   target: 'story',
   payload: [],
