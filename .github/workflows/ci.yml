@@ -195,6 +195,8 @@ jobs:
         run: node --experimental-default-type=module scripts/conditional-ui-test.mjs
       - name: Run shared Icon Registry tests
         run: node --experimental-default-type=module scripts/icon-registry-test.mjs
+      - name: Run Responsive layout contract tests
+        run: node --experimental-default-type=module scripts/responsive-contract-test.mjs
       - name: Run IndexedDB Studio Handoff tests
         run: node --experimental-default-type=module scripts/indexeddb-studio-handoff-test.mjs
       - name: Run Story Video Plan session bridge tests
