@@ -47,7 +47,8 @@ export const MODEL_SHELL_CSS = String.raw`
 .aics-status[data-status="approved"]{color:#6ee7b7;border-color:rgba(52,211,153,.45)}
 .aics-status[data-status="stale"],.aics-status[data-status="error"]{color:#fcd34d;border-color:rgba(251,191,36,.45)}
 @media (max-width:390px){.aics-model-section{padding:12px}.aics-model-tab{padding:7px 10px;font-size:12px}.aics-model-btn{flex:1 1 calc(50% - 4px);padding:10px 12px}.aics-command-bar{padding:8px 10px}.aics-result{padding:10px 12px}}
-@media (min-width:768px) and (max-width:1199px){.aics-model-header{flex-direction:row;align-items:center;justify-content:space-between}.aics-model-nav{gap:10px}.aics-model-section{padding:18px 22px 24px}.aics-command-bar{position:static;padding:12px 0 0;border-top:none;background:transparent;backdrop-filter:none}}\n@media (min-width:1200px){.aics-model-header{flex-direction:row;align-items:center;justify-content:space-between}.aics-model-nav{gap:12px;padding:12px 16px}.aics-model-section{padding:22px 28px 28px}.aics-command-bar{position:static;padding:14px 0 0;border-top:none;background:transparent;backdrop-filter:none}}
+@media (min-width:768px) and (max-width:1199px){.aics-model-header{flex-direction:row;align-items:center;justify-content:space-between}.aics-model-nav{gap:10px}.aics-model-section{padding:18px 22px 24px}.aics-command-bar{position:static;padding:12px 0 0;border-top:none;background:transparent;backdrop-filter:none}}
+@media (min-width:1200px){.aics-model-header{flex-direction:row;align-items:center;justify-content:space-between}.aics-model-nav{gap:12px;padding:12px 16px}.aics-model-section{padding:22px 28px 28px}.aics-command-bar{position:static;padding:14px 0 0;border-top:none;background:transparent;backdrop-filter:none}}
 `;
 
 function escapeHtml(value) {
