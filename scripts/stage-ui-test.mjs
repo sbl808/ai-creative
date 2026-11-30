@@ -82,11 +82,12 @@ async function main() {
     assert.equal(canGenerate({ modelId: 'M3', states: { M2: 'approved' } }), true);
   });
 
-  await check('approve only generated or stale artifacts, and never twice', () => {
+  await check('approval is allowed only for generated artifacts, matching IndexedDB storage', () => {
     assert.equal(canApprove({ modelId: 'M1', state: 'empty' }), false);
     assert.equal(canApprove({ modelId: 'M1', state: 'generated' }), true);
-    assert.equal(canApprove({ modelId: 'M1', state: 'stale' }), true);
+    assert.equal(canApprove({ modelId: 'M1', state: 'stale' }), false);
     assert.equal(canApprove({ modelId: 'M1', state: 'approved' }), false);
+    assert.match(modelsStorageScript(), /if \(record\.status !== 'generated'\)/);
   });
 
   await check('edit creates a new version and only valid states can edit', () => {

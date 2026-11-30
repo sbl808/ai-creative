@@ -68,7 +68,7 @@ export function canGenerate({ modelId, states }) {
 
 export function canApprove({ modelId, state }) {
   if (!modelId) return false;
-  return state === 'generated' || state === 'stale';
+  return state === 'generated';
 }
 
 export function canEdit({ state }) {
