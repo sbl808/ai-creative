@@ -82,7 +82,7 @@ async function main() {
 
   await check('stage page carries wiring and scripts', async () => {
     const html = await getStagePage('story', 'm2');
-    assert.match(html, /<body data-studio="story" data-stage="M2">/);
+    assert.match(html, /<body\\b(?=[^>]*data-studio="story")(?=[^>]*data-stage="M2")(?=[^>]*data-output-kind="story_script")[^>]*>/);
     assert.match(html, /AICS_STAGE_HANDLERS/);
     assert.match(html, /AICS_MODEL_CLIENT/);
     assert.match(html, /data-action="approve"/);
