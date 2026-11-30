@@ -29,8 +29,8 @@ async function main() {
 
   await check('browser wiring reads persisted status and registry output kind', () => {
     const script = stageUiScript();
-    assert.match(script, /record\\.status \\|\\| record\\.state/);
-    assert.match(script, /outputKind: document\\.body\\.getAttribute\\('data-output-kind'\\)/);
+    assert.match(script, /record\.status \|\| record\.state/);
+    assert.match(script, /outputKind: document\.body\.getAttribute\('data-output-kind'\)/);
   });
 
   await check('M2/M3 cannot generate without an approved upstream', () => {
