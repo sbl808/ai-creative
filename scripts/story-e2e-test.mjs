@@ -48,11 +48,11 @@ async function main() {
 
   await check('story stage pages carry the studio handler', async () => {
     const m1 = await getStagePage('story', 'm1');
-    assert.match(m1, /AICS_STAGE_HANDLERS\.story/);
+    assert.ok(m1.includes("window.AICS_STAGE_HANDLERS['story']"));
     assert.match(m1, /\/api\/studio\/story\/video/);
     const m2 = await getStagePage('story', 'm2');
     assert.doesNotMatch(m2, /data-field="idea"/);
-    assert.match(m2, /AICS_STAGE_HANDLERS\.story/);
+    assert.ok(m2.includes("window.AICS_STAGE_HANDLERS['story']"));
   });
 
   await check('other studios do not receive the story handler', async () => {

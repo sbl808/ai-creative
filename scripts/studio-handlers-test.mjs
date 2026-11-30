@@ -119,7 +119,7 @@ await checkAsync('all rolled-out M3 pages include their own handler script', asy
   for (const studioId of Object.keys(studios)) {
     const page = await getStagePage(studioId, 'm3');
     assert.ok(page, studioId + ' M3 page missing');
-    assert.match(page, new RegExp('AICS_STAGE_HANDLERS\\.' + studioId), studioId + ' browser handler missing');
+    assert.ok(page.includes("window.AICS_STAGE_HANDLERS['" + studioId + "']"), studioId + ' browser handler missing');
   }
 });
 
