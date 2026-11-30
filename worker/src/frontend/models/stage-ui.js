@@ -1,104 +1,28 @@
-// Stage UI behavior (Phase B T6): pure gate rules + browser wiring.
-// Rules (spec §2 / §4):
-//   M1 owns the main input; M2 needs an APPROVED M1; M3 needs an APPROVED M2.
-//   Approve is possible only for a generated (or stale) artifact.
-//   Edit/Regenerate always produce a NEW version — approved records never change.
-export const STAGE_STATES = Object.freeze(['empty', 'generated', 'approved', 'stale']);
+// Stage UI behavior (Phase B T3): shared state manager + browser wiring.
+// M1 owns the main input; M2 needs an APPROVED M1; M3 needs an APPROVED M2.
+import {
+  STAGE_STATES, stageStateFor, resolveStageStates, canGenerate, canApprove,
+  canEdit, nextVersion, isStaleRecord, cascadeTargets, splitByModel,
+  stageStateBrowserScript,
+} from './stage-state.js';
 
-function recordStatus(record) {
-  return record && (record.status || record.state) || '';
-}
-
-function recordTime(record) {
-  const value = record && (record.updatedAt || record.createdAt);
-  const time = value ? Date.parse(value) : NaN;
-  return Number.isFinite(time) ? time : 0;
-}
-
-function latestRecord(records) {
-  const list = Array.isArray(records) ? records : [];
-  return list.reduce((latest, candidate) => {
-    if (!latest) return candidate;
-    const latestTime = recordTime(latest);
-    const candidateTime = recordTime(candidate);
-    if (candidateTime !== latestTime) return candidateTime > latestTime ? candidate : latest;
-    const latestVersion = Number(latest.version) || 0;
-    const candidateVersion = Number(candidate.version) || 0;
-    return candidateVersion > latestVersion ? candidate : latest;
-  }, null);
-}
-
-export function stageStateFor(records) {
-  const latest = latestRecord(records);
-  if (!latest) return 'empty';
-  const status = recordStatus(latest);
-  if (status === 'revoked') return 'empty';
-  if (status === 'approved') return 'approved';
-  if (status === 'stale') return 'stale';
-  return 'generated';
-}
-
-export function canGenerate({ modelId, states }) {
-  const st = states || {};
-  if (modelId === 'M1') return true;
-  if (modelId === 'M2') return st.M1 === 'approved';
-  if (modelId === 'M3') return st.M2 === 'approved';
-  return false;
-}
-
-export function canApprove({ modelId, state }) {
-  if (!modelId) return false;
-  return state === 'generated' || state === 'stale';
-}
-
-export function canEdit({ state }) {
-  return state === 'generated' || state === 'approved' || state === 'stale';
-}
-
-export function nextVersion(record) {
-  const current = record && record.version ? Number(record.version) : 0;
-  return current + 1;
-}
-
-/** A downstream result is stale once its upstream reference no longer matches. */
-export function isStaleRecord(record, currentUpstream) {
-  if (!record || !record.upstreamRef || !currentUpstream) return false;
-  return record.upstreamRef.artifactId !== currentUpstream.artifactId ||
-    record.upstreamRef.version !== currentUpstream.version ||
-    record.upstreamRef.contentHash !== currentUpstream.contentHash;
-}
-
-/** Downstream records whose approved upstream changed and must go stale. */
-export function cascadeTargets({ records, upstream }) {
-  if (!upstream) return [];
-  const list = Array.isArray(records) ? records : [];
-  return list.filter((record) => {
-    const ref = record && record.upstreamRef;
-    if (!ref) return false;
-    if (ref.artifactId !== upstream.artifactId) return false;
-    return ref.version !== upstream.version || ref.contentHash !== upstream.contentHash;
-  }).map((record) => record.id || record.artifactId);
-}
-
-export function splitByModel(records) {
-  return (Array.isArray(records) ? records : []).reduce((all, record) => {
-    const key = String(record.modelId || '').toUpperCase();
-    (all[key] = all[key] || []).push(record);
-    return all;
-  }, {});
-}
+export {
+  STAGE_STATES, stageStateFor, resolveStageStates, canGenerate, canApprove,
+  canEdit, nextVersion, isStaleRecord, cascadeTargets, splitByModel,
+};
 
 /** Browser glue: state, buttons, generate/edit/regenerate/approve. */
 export function stageUiScript() {
-  return String.raw`(function () {
+  return stageStateBrowserScript() + String.raw`(function () {
   var studio = document.body.getAttribute('data-studio');
   var stage = (document.body.getAttribute('data-stage') || 'M1').toUpperCase();
-  if (!studio) return;
+  if (!studio || !window.AICS_STAGE_STATE) return;
+  var stateManager = window.AICS_STAGE_STATE;
   var handlers = (window.AICS_STAGE_HANDLERS || {})[studio] || {};
   var records = [];
   var states = {};
+  var runtimeStates = {};
 
-  function recordStatus(record) { return record && (record.status || record.state) || ''; }
   function modelIds() { return ['M1', 'M2', 'M3']; }
 
   function collect() {
@@ -108,23 +32,13 @@ export function stageUiScript() {
     return fields;
   }
 
-  function recordTime(record) {
-    var value = record && (record.updatedAt || record.createdAt);
-    var time = value ? Date.parse(value) : NaN;
-    return isFinite(time) ? time : 0;
-  }
-
   function latestOf(modelId) {
-    var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId; });
-    return list.sort(function (a, b) {
-      var timeDiff = recordTime(b) - recordTime(a);
-      return timeDiff || ((Number(b.version) || 0) - (Number(a.version) || 0));
-    })[0] || null;
+    return stateManager.latestArtifactForModel(records, modelId);
   }
 
   function approvedOf(modelId) {
     var latest = latestOf(modelId);
-    return latest && recordStatus(latest) === 'approved' ? latest : null;
+    return latest && (latest.status || latest.state) === 'approved' ? latest : null;
   }
 
   function apply() {
@@ -135,23 +49,15 @@ export function stageUiScript() {
       var tab = document.querySelector('[data-model="' + modelId + '"]');
       if (tab) tab.setAttribute('data-state', state);
     });
-    if (generateBtn) generateBtn.disabled = !(stage === 'M1' || (stage === 'M2' && states.M1 === 'approved') || (stage === 'M3' && states.M2 === 'approved'));
-    if (approveBtn) approveBtn.disabled = !(states[stage] === 'generated' || states[stage] === 'stale');
-    var approveLabel = approveBtn;
-    if (approveLabel) approveLabel.setAttribute('data-approved', states[stage] === 'approved' ? 'true' : 'false');
+    if (generateBtn) generateBtn.disabled = !stateManager.canGenerate({ modelId: stage, states: states });
+    if (approveBtn) approveBtn.disabled = !stateManager.canApprove({ modelId: stage, state: states[stage] });
+    if (approveBtn) approveBtn.setAttribute('data-approved', states[stage] === 'approved' ? 'true' : 'false');
   }
 
   function refresh() {
     return AICS_ARTIFACTS.list({ studioId: studio, limit: 200 }).then(function (rows) {
       records = rows || [];
-      states = {};
-      modelIds().forEach(function (modelId) {
-        var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId; });
-        if (!list.length) { states[modelId] = 'empty'; return; }
-        var latest = latestOf(modelId);
-        var status = recordStatus(latest);
-        states[modelId] = status === 'revoked' ? 'empty' : (status === 'approved' ? 'approved' : (status === 'stale' ? 'stale' : 'generated'));
-      });
+      states = stateManager.resolveStageStates(records, runtimeStates);
       apply();
       return states;
     });
@@ -164,6 +70,10 @@ export function stageUiScript() {
   }
 
   function generate() {
+    if (!stateManager.canGenerate({ modelId: stage, states: states })) {
+      window.alert('အရင်အဆင့်ကို Approve လုပ်ရန် လိုအပ်သည်။');
+      return Promise.resolve();
+    }
     var upstream = upstreamRecord();
     if (stage !== 'M1' && !upstream) { window.alert('Approved upstream လိုအပ်သည်။'); return Promise.resolve(); }
     if (typeof handlers.generate !== 'function') {
@@ -171,11 +81,17 @@ export function stageUiScript() {
       return Promise.resolve();
     }
     var existing = latestOf(stage);
+    runtimeStates[stage] = 'generating';
+    states = stateManager.resolveStageStates(records, runtimeStates);
+    apply();
     return handlers.generate({
       studioId: studio, stage: stage, fields: collect(),
       upstream: upstream ? { artifactId: upstream.artifactId || upstream.id, version: upstream.version, contentHash: upstream.contentHash, payload: upstream.payload } : null
     }).then(function (payload) {
-      if (!payload) return null;
+      if (!payload) {
+        delete runtimeStates[stage];
+        return refresh();
+      }
       if (existing) {
         return AICS_MODEL_CLIENT.addVersion(existing.artifactId || existing.id, {
           payload: payload, config: {},
@@ -191,7 +107,15 @@ export function stageUiScript() {
         upstream: upstream ? { artifactId: upstream.artifactId || upstream.id, version: upstream.version, contentHash: upstream.contentHash } : null,
         outputKind: document.body.getAttribute('data-output-kind') || ''
       });
-    }).then(function () { return refresh(); }).catch(function (error) { window.alert('Generate မအောင်မြင်ပါ: ' + (error && error.message ? error.message : error)); });
+    }).then(function () {
+      delete runtimeStates[stage];
+      return refresh();
+    }).catch(function (error) {
+      runtimeStates[stage] = 'error';
+      states = stateManager.resolveStageStates(records, runtimeStates);
+      apply();
+      window.alert('Generate မအောင်မြင်ပါ: ' + (error && error.message ? error.message : error));
+    });
   }
 
   function toast(text) {
@@ -209,7 +133,7 @@ export function stageUiScript() {
 
   function approve() {
     var target = latestOf(stage);
-    if (!target) return Promise.resolve();
+    if (!target || !stateManager.canApprove({ modelId: stage, state: states[stage] })) return Promise.resolve();
     return AICS_MODEL_CLIENT.approve(target.id || target.artifactId).then(function () {
       return AICS_MODEL_CLIENT.cascadeStale(studio, {
         artifactId: target.artifactId || target.id,
@@ -224,14 +148,28 @@ export function stageUiScript() {
 
   function edit() {
     var target = latestOf(stage);
-    if (!target) { window.alert('Edit လုပ်ရန် ရလဒ် မရှိသေးပါ။'); return Promise.resolve(); }
+    if (!target || !stateManager.canEdit({ state: states[stage] })) {
+      window.alert('Edit လုပ်ရန် ရလဒ် မရှိသေးပါ။');
+      return Promise.resolve();
+    }
     var body = document.querySelector('.aics-result-body');
     var text = body ? body.textContent : '';
     var edited = window.prompt('ပြင်ဆင်ပါ', text);
     if (edited === null || edited === text) return Promise.resolve();
+    runtimeStates[stage] = 'editing';
+    states = stateManager.resolveStageStates(records, runtimeStates);
+    apply();
     return AICS_MODEL_CLIENT.addVersion(target.artifactId || target.id, {
       payload: { text: edited }, config: {}, upstream: target.upstreamRef || null
-    }).then(refresh);
+    }).then(function () {
+      delete runtimeStates[stage];
+      return refresh();
+    }).catch(function (error) {
+      runtimeStates[stage] = 'error';
+      states = stateManager.resolveStageStates(records, runtimeStates);
+      apply();
+      window.alert('Edit မအောင်မြင်ပါ: ' + (error && error.message ? error.message : error));
+    });
   }
 
   function runPlan(planId) {
