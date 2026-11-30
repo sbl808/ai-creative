@@ -9,17 +9,32 @@ function recordStatus(record) {
   return record && (record.status || record.state) || '';
 }
 
-export function stageStateFor(records) {
+function recordTime(record) {
+  const value = record && (record.updatedAt || record.createdAt);
+  const time = value ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? time : 0;
+}
+
+function latestRecord(records) {
   const list = Array.isArray(records) ? records : [];
-  if (!list.length) return 'empty';
-  const approved = list.filter((r) => recordStatus(r) === 'approved');
-  if (approved.length) {
-    const top = approved.reduce((a, b) => ((b.version || 0) > (a.version || 0) ? b : a));
-    return 'approved';
-  }
-  const top = list.reduce((a, b) => ((b.version || 0) > (a.version || 0) ? b : a));
-  if (top && recordStatus(top) === 'revoked') return 'empty';
-  if (top && recordStatus(top) === 'stale') return 'stale';
+  return list.reduce((latest, candidate) => {
+    if (!latest) return candidate;
+    const latestTime = recordTime(latest);
+    const candidateTime = recordTime(candidate);
+    if (candidateTime !== latestTime) return candidateTime > latestTime ? candidate : latest;
+    const latestVersion = Number(latest.version) || 0;
+    const candidateVersion = Number(candidate.version) || 0;
+    return candidateVersion > latestVersion ? candidate : latest;
+  }, null);
+}
+
+export function stageStateFor(records) {
+  const latest = latestRecord(records);
+  if (!latest) return 'empty';
+  const status = recordStatus(latest);
+  if (status === 'revoked') return 'empty';
+  if (status === 'approved') return 'approved';
+  if (status === 'stale') return 'stale';
   return 'generated';
 }
 
@@ -93,14 +108,23 @@ export function stageUiScript() {
     return fields;
   }
 
-  function approvedOf(modelId) {
-    var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId && recordStatus(r) === 'approved'; });
-    return list.sort(function (a, b) { return b.version - a.version; })[0] || null;
+  function recordTime(record) {
+    var value = record && (record.updatedAt || record.createdAt);
+    var time = value ? Date.parse(value) : NaN;
+    return isFinite(time) ? time : 0;
   }
 
   function latestOf(modelId) {
     var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId; });
-    return list.sort(function (a, b) { return b.version - a.version; })[0] || null;
+    return list.sort(function (a, b) {
+      var timeDiff = recordTime(b) - recordTime(a);
+      return timeDiff || ((Number(b.version) || 0) - (Number(a.version) || 0));
+    })[0] || null;
+  }
+
+  function approvedOf(modelId) {
+    var latest = latestOf(modelId);
+    return latest && recordStatus(latest) === 'approved' ? latest : null;
   }
 
   function apply() {
@@ -124,8 +148,9 @@ export function stageUiScript() {
       modelIds().forEach(function (modelId) {
         var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId; });
         if (!list.length) { states[modelId] = 'empty'; return; }
-        var approved = list.filter(function (r) { return recordStatus(r) === 'approved'; }).sort(function (a, b) { return b.version - a.version; })[0];
-        states[modelId] = approved ? 'approved' : (recordStatus(list.sort(function (a, b) { return b.version - a.version; })[0]) === 'stale' ? 'stale' : 'generated');
+        var latest = latestOf(modelId);
+        var status = recordStatus(latest);
+        states[modelId] = status === 'revoked' ? 'empty' : (status === 'approved' ? 'approved' : (status === 'stale' ? 'stale' : 'generated'));
       });
       apply();
       return states;
@@ -151,9 +176,14 @@ export function stageUiScript() {
       upstream: upstream ? { artifactId: upstream.artifactId || upstream.id, version: upstream.version, contentHash: upstream.contentHash, payload: upstream.payload } : null
     }).then(function (payload) {
       if (!payload) return null;
-      if (existing && typeof handlers.edit === 'function' && states[stage] !== 'approved') {
+      if (existing) {
         return AICS_MODEL_CLIENT.addVersion(existing.artifactId || existing.id, {
-          payload: payload, config: {}, upstream: upstream ? upstream.upstreamRef : null
+          payload: payload, config: {},
+          upstream: upstream ? {
+            artifactId: upstream.artifactId || upstream.id,
+            version: upstream.version,
+            contentHash: upstream.contentHash
+          } : null
         });
       }
       return AICS_MODEL_CLIENT.createArtifact({
@@ -180,7 +210,7 @@ export function stageUiScript() {
   function approve() {
     var target = latestOf(stage);
     if (!target) return Promise.resolve();
-    return AICS_MODEL_CLIENT.approve(target.artifactId || target.id).then(function () {
+    return AICS_MODEL_CLIENT.approve(target.id || target.artifactId).then(function () {
       return AICS_MODEL_CLIENT.cascadeStale(studio, {
         artifactId: target.artifactId || target.id,
         version: target.version,

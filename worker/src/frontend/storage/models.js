@@ -124,7 +124,6 @@ window.AICS_ARTIFACTS = {
         var items = request.result || [];
         var latest = items.sort(function (a, b) { return b.version - a.version; })[0] || null;
         if (!latest) { fail(__aicsModelFail('artifact_not_found')); return; }
-        if (latest.status === 'approved') { fail(__aicsModelFail('approved_artifact_immutable')); return; }
         var now = new Date().toISOString();
         var record = {
           id: latest.artifactId + ':v' + (latest.version + 1),

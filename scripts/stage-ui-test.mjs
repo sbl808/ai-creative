@@ -4,6 +4,7 @@ import {
   stageStateFor, canGenerate, canApprove, canEdit, nextVersion, isStaleRecord, splitByModel, cascadeTargets, stageUiScript,
 } from '../worker/src/frontend/models/stage-ui.js';
 import { getStagePage } from '../worker/src/frontend/studioPages.js';
+import { modelsStorageScript } from '../worker/src/frontend/storage/models.js';
 
 const failures = [];
 async function check(name, fn) {
@@ -14,10 +15,17 @@ async function check(name, fn) {
 const rec = (modelId, version, status) => ({ artifactId: 'a-' + modelId, modelId, version, status, contentHash: 'h' + version });
 
 async function main() {
-  await check('state derives from records (approved wins, revoked resets)', () => {
+  await check('state follows the latest version, not any older approved version', () => {
     assert.equal(stageStateFor([]), 'empty');
     assert.equal(stageStateFor([rec('M1', 1, 'generated')]), 'generated');
-    assert.equal(stageStateFor([rec('M1', 1, 'generated'), rec('M1', 1, 'approved')]), 'approved');
+    assert.equal(stageStateFor([
+      { ...rec('M1', 1, 'approved'), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+      { ...rec('M1', 2, 'generated'), createdAt: '2026-01-02T00:00:00.000Z', updatedAt: '2026-01-02T00:00:00.000Z' },
+    ]), 'generated');
+    assert.equal(stageStateFor([
+      { ...rec('M1', 1, 'generated'), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+      { ...rec('M1', 2, 'approved'), createdAt: '2026-01-02T00:00:00.000Z', updatedAt: '2026-01-02T00:00:00.000Z' },
+    ]), 'approved');
     assert.equal(stageStateFor([rec('M1', 2, 'stale')]), 'stale');
     assert.equal(stageStateFor([rec('M1', 3, 'revoked')]), 'empty');
   });
@@ -31,6 +39,17 @@ async function main() {
     const script = stageUiScript();
     assert.match(script, /record\.status \|\| record\.state/);
     assert.match(script, /outputKind: document\.body\.getAttribute\('data-output-kind'\)/);
+  });
+
+  await check('approval targets the exact immutable version record', () => {
+    assert.match(stageUiScript(), /AICS_MODEL_CLIENT\.approve\(target\.id \|\| target\.artifactId\)/);
+  });
+
+  await check('approved artifact can be extended as a new immutable version', () => {
+    const storage = modelsStorageScript();
+    assert.doesNotMatch(storage, /approved_artifact_immutable/);
+    assert.match(storage, /id: latest\.artifactId \+ ':v' \+ \(latest\.version \+ 1\)/);
+    assert.match(storage, /status: 'generated'/);
   });
 
   await check('M2/M3 cannot generate without an approved upstream', () => {
