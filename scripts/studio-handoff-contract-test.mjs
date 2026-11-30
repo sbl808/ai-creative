@@ -65,7 +65,6 @@ const browserContext = {
   __aicsStorageError: (code) => new Error(code),
   Date,
   Math,
-  Object,
   Array,
   Number,
   String,
