@@ -18,14 +18,14 @@ export function buildContentStageInput({ stage, fields, upstream }) {
     return {
       endpoint: '/api/studio/content/generate',
       body: { idea: idea, contentType: f.contentType || 'Social Media Post', platform: f.platform || 'Facebook', goal: f.goal || '', cta: f.cta || '' },
-      outputKind: 'story_brief',
+      outputKind: 'content_brief',
     };
   }
 
   if (modelId === 'M2') {
     if (!up) throw new Error('approved_m1_required');
     const instruction = [f.length ? 'Length: ' + f.length : '', f.goal ? 'Goal: ' + f.goal : ''].filter(Boolean).join(' | ');
-    return { endpoint: '/api/studio/content/revise', body: { originalContent: up, instruction: instruction }, outputKind: 'story_script' };
+    return { endpoint: '/api/studio/content/revise', body: { originalContent: up, instruction: instruction }, outputKind: 'content_script' };
   }
 
   if (!up) throw new Error('approved_m2_required');

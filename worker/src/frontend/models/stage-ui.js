@@ -5,17 +5,21 @@
 //   Edit/Regenerate always produce a NEW version — approved records never change.
 export const STAGE_STATES = Object.freeze(['empty', 'generated', 'approved', 'stale']);
 
+function recordStatus(record) {
+  return record && (record.status || record.state) || '';
+}
+
 export function stageStateFor(records) {
   const list = Array.isArray(records) ? records : [];
   if (!list.length) return 'empty';
-  const approved = list.filter((r) => r && r.state === 'approved');
+  const approved = list.filter((r) => recordStatus(r) === 'approved');
   if (approved.length) {
     const top = approved.reduce((a, b) => ((b.version || 0) > (a.version || 0) ? b : a));
     return 'approved';
   }
   const top = list.reduce((a, b) => ((b.version || 0) > (a.version || 0) ? b : a));
-  if (top && top.state === 'revoked') return 'empty';
-  if (top && top.state === 'stale') return 'stale';
+  if (top && recordStatus(top) === 'revoked') return 'empty';
+  if (top && recordStatus(top) === 'stale') return 'stale';
   return 'generated';
 }
 
@@ -79,6 +83,7 @@ export function stageUiScript() {
   var records = [];
   var states = {};
 
+  function recordStatus(record) { return record && (record.status || record.state) || ''; }
   function modelIds() { return ['M1', 'M2', 'M3']; }
 
   function collect() {
@@ -89,7 +94,7 @@ export function stageUiScript() {
   }
 
   function approvedOf(modelId) {
-    var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId && r.state === 'approved'; });
+    var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId && recordStatus(r) === 'approved'; });
     return list.sort(function (a, b) { return b.version - a.version; })[0] || null;
   }
 
@@ -119,8 +124,8 @@ export function stageUiScript() {
       modelIds().forEach(function (modelId) {
         var list = records.filter(function (r) { return String(r.modelId).toUpperCase() === modelId; });
         if (!list.length) { states[modelId] = 'empty'; return; }
-        var approved = list.filter(function (r) { return r.state === 'approved'; }).sort(function (a, b) { return b.version - a.version; })[0];
-        states[modelId] = approved ? 'approved' : (list.sort(function (a, b) { return b.version - a.version; })[0].state === 'stale' ? 'stale' : 'generated');
+        var approved = list.filter(function (r) { return recordStatus(r) === 'approved'; }).sort(function (a, b) { return b.version - a.version; })[0];
+        states[modelId] = approved ? 'approved' : (recordStatus(list.sort(function (a, b) { return b.version - a.version; })[0]) === 'stale' ? 'stale' : 'generated');
       });
       apply();
       return states;
@@ -154,7 +159,7 @@ export function stageUiScript() {
       return AICS_MODEL_CLIENT.createArtifact({
         studioId: studio, modelId: stage, payload: payload, config: {},
         upstream: upstream ? { artifactId: upstream.artifactId || upstream.id, version: upstream.version, contentHash: upstream.contentHash } : null,
-        outputKind: handlers.outputKind || ''
+        outputKind: document.body.getAttribute('data-output-kind') || ''
       });
     }).then(function () { return refresh(); }).catch(function (error) { window.alert('Generate မအောင်မြင်ပါ: ' + (error && error.message ? error.message : error)); });
   }

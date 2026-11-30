@@ -6,6 +6,7 @@ import { buildShopStageInput } from '../worker/src/frontend/studios/shop/stage-h
 import { buildImageStageInput } from '../worker/src/frontend/studios/image/stage-handler.js';
 import { buildVoiceStageInput } from '../worker/src/frontend/studios/voice/stage-handler.js';
 import { STAGE_HANDLER_LOADERS, getStagePage } from '../worker/src/frontend/studioPages.js';
+import { getStudioOutputKind } from '../worker/src/models/registry.js';
 
 const up = { payload: { text: 'APPROVED' } };
 const failures = [];
@@ -13,6 +14,15 @@ const failures = [];
 function check(name, fn) {
   try { fn(); } catch (error) { failures.push(name + ' — ' + error.message); }
 }
+
+check('Content, Short and Shop handler output kinds match the central registry', () => {
+  assert.equal(buildContentStageInput({ stage: 'M1', fields: { idea: 'x' } }).outputKind, getStudioOutputKind('content', 'M1'));
+  assert.equal(buildContentStageInput({ stage: 'M2', fields: {}, upstream: up }).outputKind, getStudioOutputKind('content', 'M2'));
+  assert.equal(buildShortStageInput({ stage: 'M1', fields: { idea: 'x' } }).outputKind, getStudioOutputKind('short', 'M1'));
+  assert.equal(buildShortStageInput({ stage: 'M2', fields: {}, upstream: up }).outputKind, getStudioOutputKind('short', 'M2'));
+  assert.equal(buildShopStageInput({ stage: 'M1', fields: { product: 'x' } }).outputKind, getStudioOutputKind('shop', 'M1'));
+  assert.equal(buildShopStageInput({ stage: 'M2', fields: {}, upstream: up }).outputKind, getStudioOutputKind('shop', 'M2'));
+});
 
 check('content M1 builds generate body', () => {
   const out = buildContentStageInput({ stage: 'M1', fields: { idea: 'hello', platform: 'TikTok', tone: 'Friendly' } });

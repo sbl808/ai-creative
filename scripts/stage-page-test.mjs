@@ -84,6 +84,7 @@ async function main() {
   await check('stage page renders a full document for story M1', async () => {
     const html = await getStagePage('story', 'm1');
     assert.ok(html && html.startsWith('<!DOCTYPE html>'));
+    assert.match(html, /data-output-kind="story_brief"/);
     assert.match(html, /data-command-bar="true"/);
     assert.match(html, /data-model-select="true"/);
     assert.match(html, /aics-model-nav/);
@@ -116,6 +117,7 @@ async function main() {
     assert.doesNotMatch(m2, /data-field="idea"/);
     assert.match(m2, /data-field="tone"/);
     assert.match(m2, /data-field="length"/);
+    assert.match(m2, /data-output-kind="story_script"/);
     const m3 = await getStagePage('story', 'm3');
     assert.match(m3, /data-field="style"/);
     assert.match(m3, /data-field="workflow"/);

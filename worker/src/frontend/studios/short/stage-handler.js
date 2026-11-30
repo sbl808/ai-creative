@@ -10,12 +10,12 @@ export function buildShortStageInput({ stage, fields, upstream }) {
   if (modelId === 'M1') {
     if (!String(f.idea || '').trim()) throw new Error('idea_required');
     const idea = composeIdea([String(f.idea || '').trim(), f.audience ? 'Audience: ' + f.audience : '', f.mainMsg ? 'Main message: ' + f.mainMsg : '']);
-    return { endpoint: '/api/studio/short/generate', body: { idea: idea, type: f.shortType || '1', duration: f.duration || '30' }, outputKind: 'story_brief' };
+    return { endpoint: '/api/studio/short/generate', body: { idea: idea, type: f.shortType || '1', duration: f.duration || '30' }, outputKind: 'short_brief' };
   }
 
   if (modelId === 'M2') {
     if (!up) throw new Error('approved_m1_required');
-    return { endpoint: '/api/studio/short/revise', body: { currentShort: up, instruction: f.duration ? 'Duration: ' + f.duration : '' }, outputKind: 'story_script' };
+    return { endpoint: '/api/studio/short/revise', body: { currentShort: up, instruction: f.duration ? 'Duration: ' + f.duration : '' }, outputKind: 'short_script' };
   }
 
   if (!up) throw new Error('approved_m2_required');

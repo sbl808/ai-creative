@@ -10,12 +10,12 @@ export function buildShopStageInput({ stage, fields, upstream }) {
   if (modelId === 'M1') {
     if (!String(f.product || '').trim()) throw new Error('product_required');
     const idea = composeIdea([String(f.product || '').trim(), f.audience ? 'Audience: ' + f.audience : '', f.platform ? 'Platform: ' + f.platform : '']);
-    return { endpoint: '/api/studio/shop/content/generate', body: { idea: idea, type: f.contentPurpose || '1' }, outputKind: 'story_brief' };
+    return { endpoint: '/api/studio/shop/content/generate', body: { idea: idea, type: f.contentPurpose || '1' }, outputKind: 'product_brief' };
   }
 
   if (modelId === 'M2') {
     if (!up) throw new Error('approved_m1_required');
-    return { endpoint: '/api/studio/shop/content/revise', body: { currentContent: up, instruction: f.length ? 'Length: ' + f.length : '' }, outputKind: 'story_script' };
+    return { endpoint: '/api/studio/shop/content/revise', body: { currentContent: up, instruction: f.length ? 'Length: ' + f.length : '' }, outputKind: 'shop_script' };
   }
 
   if (!up) throw new Error('approved_m2_required');
