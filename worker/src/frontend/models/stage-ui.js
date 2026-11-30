@@ -5,6 +5,8 @@ import {
   canEdit, nextVersion, isStaleRecord, cascadeTargets, splitByModel,
   stageStateBrowserScript,
 } from './stage-state.js';
+import { conditionBrowserScript } from './conditions.js';
+import { stageResolverBrowserScript } from './resolver.js';
 
 export {
   STAGE_STATES, stageStateFor, resolveStageStates, canGenerate, canApprove,
@@ -13,11 +15,13 @@ export {
 
 /** Browser glue: state, buttons, generate/edit/regenerate/approve. */
 export function stageUiScript() {
-  return stageStateBrowserScript() + String.raw`(function () {
+  return stageStateBrowserScript() + conditionBrowserScript() + stageResolverBrowserScript() + String.raw`(function () {
   var studio = document.body.getAttribute('data-studio');
   var stage = (document.body.getAttribute('data-stage') || 'M1').toUpperCase();
   if (!studio || !window.AICS_STAGE_STATE) return;
   var stateManager = window.AICS_STAGE_STATE;
+  var conditions = window.AICS_UI_CONDITIONS;
+  var resolver = window.AICS_UI_RESOLVER;
   var handlers = (window.AICS_STAGE_HANDLERS || {})[studio] || {};
   var records = [];
   var states = {};
@@ -41,17 +45,37 @@ export function stageUiScript() {
     return latest && (latest.status || latest.state) === 'approved' ? latest : null;
   }
 
+  function upstreamApproved() {
+    if (stage === 'M2') return !!approvedOf('M1');
+    if (stage === 'M3') return !!approvedOf('M2');
+    return true;
+  }
   function apply() {
-    var generateBtn = document.querySelector('[data-action="generate"]');
-    var approveBtn = document.querySelector('[data-action="approve"]');
+    var state = states[stage] || 'empty';
+    var ui = resolver.resolve({ stage: stage, state: state, upstreamApproved: upstreamApproved() });
     modelIds().forEach(function (modelId) {
-      var state = states[modelId] || 'empty';
       var tab = document.querySelector('[data-model="' + modelId + '"]');
-      if (tab) tab.setAttribute('data-state', state);
+      if (tab) tab.setAttribute('data-state', states[modelId] || 'empty');
     });
-    if (generateBtn) generateBtn.disabled = !stateManager.canGenerate({ modelId: stage, states: states });
-    if (approveBtn) approveBtn.disabled = !stateManager.canApprove({ modelId: stage, state: states[stage] });
-    if (approveBtn) approveBtn.setAttribute('data-approved', states[stage] === 'approved' ? 'true' : 'false');
+    Object.keys(ui.visible).forEach(function (role) {
+      var nodes = document.querySelectorAll('[data-ui-role="' + role + '"]');
+      for (var i = 0; i < nodes.length; i++) nodes[i].hidden = !ui.visible[role];
+    });
+    var context = { stage: stage, state: state, states: states, fields: collect(), upstreamApproved: upstreamApproved() };
+    var conditional = document.querySelectorAll('[data-ui-condition]');
+    for (var c = 0; c < conditional.length; c++) {
+      try {
+        var rule = JSON.parse(conditional[c].getAttribute('data-ui-condition'));
+        conditional[c].hidden = !conditions.evaluate(rule, context);
+      } catch (_) { conditional[c].hidden = true; }
+    }
+    var actions = { generate: ui.actions.generate, regenerate: ui.actions.regenerate, edit: ui.actions.edit, approve: ui.actions.approve, 'plan-generate': ui.actions.planGenerate };
+    Object.keys(actions).forEach(function (action) {
+      var nodes = document.querySelectorAll('[data-action="' + action + '"]');
+      for (var j = 0; j < nodes.length; j++) nodes[j].disabled = !actions[action];
+    });
+    var statusNodes = document.querySelectorAll('[data-ui-state]');
+    for (var k = 0; k < statusNodes.length; k++) statusNodes[k].hidden = statusNodes[k].getAttribute('data-ui-state') !== state;
   }
 
   function refresh() {
@@ -205,6 +229,8 @@ export function stageUiScript() {
     }
   });
 
+  document.addEventListener('input', apply);
+  document.addEventListener('change', apply);
   refresh();
 })();`;
 }

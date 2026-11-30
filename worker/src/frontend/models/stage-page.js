@@ -12,6 +12,7 @@ import { modelClientScript } from './client.js';
 import { stageUiScript } from './stage-ui.js';
 import { planClientScript } from './plan-client.js';
 import { normalizeStageConfig } from './stage-schema.js';
+import { renderComponent, renderFieldList } from '../components/registry.js';
 import {
   MODEL_SHELL_CSS, renderModelHeader, renderWorkflowNav, renderModelSelect,
   renderStageLock, renderStageFields, renderAdvancedSection, renderCommandBar,
@@ -23,7 +24,8 @@ export const STAGE_PAGE_CSS = `
 .aics-stage-title{margin:0;font-size:19px;font-weight:700;color:#e2e8f0}
 .aics-stage-sub{margin:0;font-size:12.5px;line-height:1.6;color:#94a3b8}
 .aics-stage-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.25);color:#cbd5e1;font-size:12.5px;font-weight:600;text-decoration:none}
-.aics-stage-plans{display:flex;flex-direction:column;gap:10px}
+ .aics-stage-plans{display:flex;flex-direction:column;gap:10px}
+[hidden]{display:none!important}
 @media (min-width:768px){.aics-stage-wrap{padding:22px 24px 48px}}
 `;
 
@@ -33,6 +35,37 @@ function escapeHtml(value) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function conditionAttributes(when) {
+  return when ? ' data-ui-condition="' + escapeHtml(JSON.stringify(when)) + '"' : '';
+}
+function renderConditionalFields(fields) {
+  return (Array.isArray(fields) ? fields : []).map((field) =>
+    '<div' + conditionAttributes(field.when) + '>' + renderFieldList([field]) + '</div>'
+  ).join('');
+}
+function renderAdvanced(groups) {
+  const list = Array.isArray(groups) ? groups : [];
+  if (!list.length) return '';
+  const content = list.map((group) => '<section' + conditionAttributes(group.when)
+    + '><p class="aics-field-label">' + escapeHtml(group.title) + '</p>'
+    + renderConditionalFields(group.fields) + '</section>').join('');
+  return '<div data-ui-role="advanced">' + renderComponent('accordion', {
+    title: 'အဆင့်မြင့် ရွေးချယ်မှုများ', content, open: false,
+  }) + '</div>';
+}
+function renderDynamicStatus() {
+  const messages = {
+    generated: 'ရလဒ် ထုတ်လုပ်ပြီးပါပြီ။ ပြန်စစ်ပြီး Approve လုပ်နိုင်သည်။',
+    editing: 'ရလဒ်ကို ပြင်ဆင်နေသည်…',
+    approved: 'ဤရလဒ်ကို အတည်ပြုပြီးပါပြီ။',
+    stale: 'အရင်အဆင့် ပြောင်းလဲသွားသည်။ ပြန်လည် Generate လုပ်ရန် လိုအပ်သည်။',
+    error: 'လုပ်ဆောင်မှု မအောင်မြင်ပါ။ ပြန်လည်ကြိုးစားနိုင်သည်။',
+  };
+  return '<div data-ui-role="stateStatus" hidden>'
+    + Object.keys(messages).map((state) => '<p data-ui-state="' + state + '" hidden>' + messages[state] + '</p>').join('')
+    + '</div><p data-ui-role="progress" hidden>AI က လုပ်ဆောင်နေသည်…</p>';
 }
 
 /**
@@ -62,19 +95,20 @@ export function renderStagePage({
     + (models ? renderModelSelect({ models, activeModel: modelId }) : '')
     + renderWorkflowNav({ models: models || [], activeModel: modelId, states: st })
     + '<section class="aics-model-section">'
-    + renderStageLock({ modelId, upstreamLabel: cfg.upstreamLabel || 'M1', stale: st[modelId] === 'stale' })
-    + renderStageFields({ modelId, fields: cfg.fields })
-    + renderAdvancedSection({ groups: cfg.advanced, open: false })
-    + renderResultPane({ modelId, outputKind: model ? model.outputKind : '', artifact: cfg.artifact, emptyHint: cfg.emptyHint })
+    + '<div data-ui-role="lock">' + renderStageLock({ modelId, upstreamLabel: cfg.upstreamLabel || 'M1', stale: st[modelId] === 'stale' }) + '</div>'
+    + '<div data-ui-role="input">' + renderConditionalFields(cfg.fields) + '</div>'
+    + renderAdvanced(cfg.advanced)
+    + '<div data-ui-role="result">' + renderResultPane({ modelId, outputKind: model ? model.outputKind : '', artifact: cfg.artifact, emptyHint: cfg.emptyHint }) + '</div>'
+    + renderDynamicStatus()
     + (planList.length
-      ? '<div class="aics-stage-plans">' + planList.map((plan) => renderPlanSection(plan)).join('') + '</div>'
+      ? '<div class="aics-stage-plans" data-ui-role="plans">' + planList.map((plan) => '<div' + conditionAttributes(plan.when) + '>' + renderPlanSection(plan) + '</div>').join('') + '</div>'
       : '')
-    + renderCommandBar({
+    + '<div data-ui-role="commandBar">' + renderCommandBar({
       canGenerate: cfg.canGenerate === undefined ? true : cfg.canGenerate,
       canApprove: !!cfg.canApprove,
       approved: st[modelId] === 'approved',
       note: cfg.note || '',
-    })
+    }) + '</div>'
     + '</section></div>';
 
   const navScript = '<script>(function(){var s=document.querySelector("[data-model-select]");'

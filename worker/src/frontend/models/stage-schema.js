@@ -1,3 +1,4 @@
+import { normalizeCondition } from './conditions.js';
 // Shared Stage UI Schema v1.
 // Studio files provide declarative data only; renderers own HTML and behavior.
 const SUPPORTED_FIELD_TYPES = new Set(['text', 'textarea', 'select']);
@@ -77,6 +78,8 @@ function normalizeField(field, path, names) {
   } else if (field.options !== undefined) {
     throw schemaError(path + '.options', 'is only valid for select fields');
   }
+  const when = normalizeCondition(field.when, path + '.when');
+  if (when) normalized.when = when;
   return normalized;
 }
 
@@ -114,7 +117,8 @@ export function normalizeStageConfig(config, options = {}) {
       throw schemaError(path, 'must be an object');
     }
     const title = nonEmptyString(group.title, path + '.title');
-    return { title, fields: normalizeFields(group.fields, path + '.fields', names) };
+    const when = normalizeCondition(group.when, path + '.when');
+    return { title, fields: normalizeFields(group.fields, path + '.fields', names), ...(when ? { when } : {}) };
   });
 
   const plansSource = source.plans === undefined ? [] : source.plans;
@@ -134,7 +138,8 @@ export function normalizeStageConfig(config, options = {}) {
     if (attachedTo !== 'M3') throw schemaError(path + '.attachedTo', 'must be M3');
     if (planIds.has(planId)) throw schemaError(path + '.planId', 'must be unique');
     planIds.add(planId);
-    return { planId, label, attachedTo };
+    const when = normalizeCondition(plan.when, path + '.when');
+    return { planId, label, attachedTo, ...(when ? { when } : {}) };
   });
 
   const normalized = { schemaVersion: 1, fields, advanced, plans };
