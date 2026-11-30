@@ -53,4 +53,9 @@ assert.equal(
   'invalid_handoff_timestamp',
 );
 
+assert.equal(validateStudioHandoff({ ...handoff, source: 'unknown' }).error, 'invalid_handoff_source');
+assert.equal(validateStudioHandoff({ ...handoff, target: 'ideas' }).error, 'invalid_handoff_target');
+assert.equal(validateStudioHandoff({ ...handoff, payload: [] }).error, 'invalid_handoff_payload');
+assert.equal(validateStudioHandoff({ ...handoff, sourceRecordId: 'x'.repeat(201) }).error, 'invalid_handoff_source_record_id');
+
 console.log('Studio handoff contract tests passed.');

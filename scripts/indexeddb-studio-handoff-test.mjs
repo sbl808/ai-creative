@@ -34,7 +34,7 @@ const story = readFileSync(new URL('../worker/src/frontend/studios/story/actions
 const storyUi = readFileSync(new URL('../worker/src/frontend/studios/story/ui.js', import.meta.url), 'utf8');
 const storyPage = readFileSync(new URL('../worker/src/frontend/studios/story/page.js', import.meta.url), 'utf8');
 assert.match(idea, /var fullPayload=ideaHandoffPayload\(idea\);/);
-assert.match(idea, /window\.AICS_HANDOFFS\.create\(\{contractVersion:1,source:'ideas',target:'story',payload:fullPayload\}\)/);
+assert.match(idea, /window\\.AICS_HANDOFFS\\.create\\(fullPayload\\)/);
 assert.match(idea, /kind:'idea-workspace',schemaVersion:1,category:generatedBrief/);
 assert.match(idea, /location\.href='\/app\/story\?handoff='/);
 assert.doesNotMatch(idea, /AICS_SESSIONS/);
