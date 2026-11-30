@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AI Creative Studio — Story Brain tests (11-Layer / Knowledge Isolation / PRO gate)
+ * AI Creative Studio — Story Brain tests (12-Layer / Knowledge Isolation / PRO gate)
  * ----------------------------------------------------------------------------------
  * Run: node --experimental-default-type=module scripts/story-brain-test.mjs
  *

@@ -79,7 +79,7 @@ Existing seven studios are unaffected.
 
 Legacy: `/api/studio/generate` (generic) remains for backward compatibility.
 
-### Story Studio — 11-Layer Brain (v2.1)
+### Story Studio — 12-Layer Brain (v2.1)
 - **Story Engine** (`/generate`, `/revise`) — Story Type (1–5) အတိုင်း Free/Pro type-based logic ဆက် သုံးသည်; response `{ story, storyFacts }` (storyFacts additive — legacy `story` မပျက်)။
 - **Video Engine** (`/video`, `/video-image`) — **Feature-level PRO gate** (Story Type နှင့် သီးခြား)။ Body မှာ Visual Style + Video Workflow ကို configuration အဖြစ် ပို့သည်:
   - `visualStyle` — `Realism` / `Anime` / `3D Animation` / `2D Illustration` / `Documentary` / `Film Noir` / `Fantasy` (video ဘယ်လိုမြင်ရမည်လဲ)

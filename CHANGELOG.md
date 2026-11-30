@@ -4,12 +4,12 @@
 
 ---
 
-## v2.1.0 — Story 11-Layer Brain (Audit + Safe Implementation)
+## v2.1.0 — Story 12-Layer Brain (Audit + Safe Implementation)
 
 > Date: 2026-09-22 · Breaking changes: **None** (Story Video ကို feature-level PRO gate သို့ ပြောင်းသည် — Free users အတွက် Story Video ပိတ်သည်)
 
 ### Added
-- **11-Layer Brain CMS** — `worker/migrations/014_create_cms_brain.sql` (additive table: `scope` / `module` / `type` / `plan` / `key` / `value` / `active` / `version`); `worker/src/core/cmsBrain.js` (scope loader + `buildBrainPrompt`) — **Knowledge Isolation**: selected Story Type / Visual Style / Video Workflow rows **သာ** load လုပ်သည် (WHERE scope+module+type+plan)။
+- **12-Layer Brain CMS** — `worker/migrations/014_create_cms_brain.sql` (additive table: `scope` / `module` / `type` / `plan` / `key` / `value` / `active` / `version`); `worker/src/core/cmsBrain.js` (scope loader + `buildBrainPrompt`) — **Knowledge Isolation**: selected Story Type / Visual Style / Video Workflow rows **သာ** load လုပ်သည် (WHERE scope+module+type+plan)။
 - **Story Facts (Structured Story Data)** — `generateStory()` response `{ story }` ကို မဖျက်ဘဲ `storyFacts` additive: `storyId / storyType / title / summary / characters / locations / timeline / events / dialogue / emotion / importantObjects / visualFacts / sceneInformation`; `parseStoryWithFacts()` + `buildStoryFactsBlock()` (video-relevant facts သာ video သို့ ပို့သည်)။
 - **Visual Style** — Video Type (1–5) အစား `VISUAL_STYLES` (Realism / Anime / 3D Animation / 2D Illustration / Documentary / Film Noir / Fantasy) — "video ဘယ်လိုမြင်ရမလဲ"။
 - **Video Workflow** — `VIDEO_WORKFLOWS` (CINEMATIC_FEATURE / CHARACTER_FOCUS / DOCUMENTARY / EPISODIC_SERIES / NON_LINEAR_THRILLER) — "video ကို ဘယ်လိုတည်ဆောက်မလဲ"; Story Type နှင့် သီးခြားရွေးနိုင် (Visual Style + Video Workflow)။
