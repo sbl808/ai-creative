@@ -6,6 +6,7 @@ import {
 } from '../worker/src/frontend/models/model-shell.js';
 import { getStudioModels } from '../worker/src/models/registry.js';
 import { getStagePage } from '../worker/src/frontend/studioPages.js';
+import { normalizeStageConfig } from '../worker/src/frontend/models/stage-schema.js';
 
 const failures = [];
 async function check(name, fn) {
@@ -14,6 +15,51 @@ async function check(name, fn) {
 }
 
 async function main() {
+  await check('Stage UI Schema v1 normalizes string and object select options', () => {
+    const config = normalizeStageConfig({
+      fields: [{ name: 'kind', label: 'Kind', type: 'select', value: 'a', options: ['a', { value: 'b', label: 'Bee' }] }],
+    }, { stage: 'M1' });
+    assert.equal(config.schemaVersion, 1);
+    assert.deepEqual(config.fields[0].options, [
+      { value: 'a', label: 'a' },
+      { value: 'b', label: 'Bee' },
+    ]);
+  });
+
+  await check('Stage UI Schema drops unknown markup and callback properties', () => {
+    const config = normalizeStageConfig({
+      html: '<script>unsafe()</script>',
+      onRender: () => 'unsafe',
+      fields: [{ name: 'idea', label: 'Idea', type: 'textarea' }],
+    }, { stage: 'M1' });
+    assert.equal(Object.prototype.hasOwnProperty.call(config, 'html'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(config, 'onRender'), false);
+  });
+
+  await check('Stage UI Schema rejects unsupported types, duplicate names and invalid select defaults', () => {
+    assert.throws(() => normalizeStageConfig({
+      fields: [{ name: 'x', label: 'X', type: 'html' }],
+    }, { stage: 'M1' }), /supported types/);
+    assert.throws(() => normalizeStageConfig({
+      fields: [{ name: 'x', label: 'X' }, { name: 'x', label: 'X2' }],
+    }, { stage: 'M1' }), /must be unique/);
+    assert.throws(() => normalizeStageConfig({
+      fields: [{ name: 'x', label: 'X', type: 'select', value: 'missing', options: ['a'] }],
+    }, { stage: 'M1' }), /must match one of the select option values/);
+  });
+
+  await check('Stage UI Schema keeps M2/M3 free of main input and limits plans to M3', () => {
+    assert.throws(() => normalizeStageConfig({
+      fields: [{ name: 'idea', label: 'Idea', type: 'textarea' }],
+    }, { stage: 'M2' }), /main input fields are allowed only on M1/);
+    assert.throws(() => normalizeStageConfig({
+      plans: [{ planId: 'image', label: 'Image Plan', attachedTo: 'M3' }],
+    }, { stage: 'M2' }), /production plans are allowed only on M3/);
+    assert.equal(normalizeStageConfig({
+      plans: [{ planId: 'image', label: 'Image Plan', attachedTo: 'M3' }],
+    }, { stage: 'M3' }).plans.length, 1);
+  });
+
   await check('M1 renders input, select and textarea fields', () => {
     const html = renderStageFields({
       modelId: 'M1',

@@ -11,6 +11,7 @@ import { stageRestoreScript } from './stage-restore.js';
 import { modelClientScript } from './client.js';
 import { stageUiScript } from './stage-ui.js';
 import { planClientScript } from './plan-client.js';
+import { normalizeStageConfig } from './stage-schema.js';
 import {
   MODEL_SHELL_CSS, renderModelHeader, renderWorkflowNav, renderModelSelect,
   renderStageLock, renderStageFields, renderAdvancedSection, renderCommandBar,
@@ -46,8 +47,8 @@ function escapeHtml(value) {
 export function renderStagePage({
   studioId, studioName, stage, models, config, states, plans, stageRoutes, handlerScript,
 }) {
-  const cfg = config || {};
   const modelId = String(stage || '').toUpperCase();
+  const cfg = normalizeStageConfig(config, { stage: modelId });
   const model = (models || []).find((entry) => entry.modelId === modelId) || null;
   const st = states || {};
   const planList = plans || cfg.plans || [];
