@@ -86,7 +86,7 @@ export function renderStagePage({
     + '<style>' + MODEL_SHELL_CSS + STAGE_PAGE_CSS
     + 'body{margin:0;font-family:"Noto Sans Myanmar","Roboto","Segoe UI",Arial,sans-serif;background:var(--aics-bg,#0b1020);color:var(--aics-text,#edf2fa);font-size:14px;line-height:1.6}'
     + '</style>\n</head>\n'
-    + '<body data-studio="' + escapeHtml(studioId) + '" data-stage="' + escapeHtml(modelId) + '">'
+    + '<body data-studio="' + escapeHtml(studioId) + '" data-stage="' + escapeHtml(modelId) + '" data-output-kind="' + escapeHtml(model ? model.outputKind : '') + '">'
     + '<div class="aics-app"><header class="header aics-header"><div class="aics-brand"><span class="aics-title">'
     + escapeHtml(studioName || studioId) + '</span></div></header>'
     + '<div class="layout">' + renderSidebar(studioId, { variant: 'studio' })

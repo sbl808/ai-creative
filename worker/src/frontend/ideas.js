@@ -171,16 +171,16 @@ el('saveEditBtn').addEventListener('click',function(){
 el('cancelEditBtn').addEventListener('click',closeEditor);
 var PAGE_DATA=window.AICS_IDEA_PAGE_DATA||{targets:[]};var TARGET_STUDIOS=PAGE_DATA.targets;
 function targetReason(s){return s.reason==='stage_not_ready'?'M1–M3 မဖွင့်ရသေးပါ':'Handoff မပံ့ပိုးရသေးပါ'}
-function ideaHandoffPayload(idea){return {kind:'idea-workspace',schemaVersion:1,category:generatedBrief&&generatedBrief.category||'story',fields:generatedBrief&&generatedBrief.formData||{},idea:makeResult(idea)}}
+function ideaHandoffPayload(idea,studio){var payload={kind:'idea-workspace',schemaVersion:1,category:generatedBrief&&generatedBrief.category||'story',fields:generatedBrief&&generatedBrief.formData||{},idea:makeResult(idea)};if(!window.AICS_HANDOFFS||typeof window.AICS_HANDOFFS.build!=='function')throw new Error('handoff_contract_unavailable');return window.AICS_HANDOFFS.build({source:'ideas',target:studio,payload:payload})}
 function ideaPayload(idea){return 'Idea: '+idea.title+'\\n\\nConcept: '+idea.concept+'\\n\\nHook: '+idea.hook+'\\n\\nOutline: '+idea.outline;}
 function handoffIdea(index,studio){
  var idea=generated[index];if(!idea){showStatus('Idea မရှိပါ။',true);return}
  var target=TARGET_STUDIOS.find(function(s){return s.id===studio});if(!target||target.transport==='none')return;
  var payload=ideaPayload(idea);
- var fullPayload=ideaHandoffPayload(idea);
+ var fullPayload;try{fullPayload=ideaHandoffPayload(idea,studio)}catch(error){showStatus('Idea ပို့ဆောင်မှု စံ မရရှိပါ။ Page ကို ပြန်ဖွင့်ပြီး စမ်းပါ။',true);return}
  if(studio==='story'){
   if(!window.AICS_HANDOFFS){showStatus('Idea ပို့ဆောင်မှု မရရှိပါ။ Page ကို ပြန်ဖွင့်ပြီး စမ်းပါ။',true);return}
-  window.AICS_HANDOFFS.create({contractVersion:1,source:'ideas',target:'story',payload:fullPayload})
+  window.AICS_HANDOFFS.create(fullPayload)
    .then(function(result){showStatus('Idea Result ကို Story Studio သို့ ပို့နေပါသည်။');location.href='/app/story?handoff='+encodeURIComponent(result.id);})
    .catch(function(){showStatus('Idea Result ကို ပို့မရပါ။ Browser Storage ကို စစ်ဆေးပါ။',true)});
   return;

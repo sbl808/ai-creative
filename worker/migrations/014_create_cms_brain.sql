@@ -1,4 +1,4 @@
--- AI Creative Studio — 11-Layer Brain CMS (additive, Story Studio scope)
+-- AI Creative Studio — 12-Layer Brain CMS (additive, Story Studio scope)
 -- GLOBAL_BRAIN / STORY_TYPES / STORY_VIDEO များကို scope+module+type+key ဖြင့် သီးခြားစီမံနိုင်ရန်။
 -- Knowledge Isolation Rule (§5): loader သည် selected scope/module/type ရှိ active rows များကိုသာ
 -- load လုပ်မည် — အခြား Story Type / Visual Style / Video Workflow ၏ knowledge ကို မထည့်ရ။

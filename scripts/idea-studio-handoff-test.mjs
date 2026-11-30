@@ -20,6 +20,7 @@ const context = {
   getIdeaDraftAdapter,
   window: {
     AICS_IDEA_PAGE_DATA: ideaTargetView(),
+    AICS_HANDOFFS: { build: ({ source, target, payload }) => ({ contractVersion: 1, source, target, payload, createdAt: '2026-11-30T00:00:00.000Z' }) },
     AICS_STUDIO_DRAFTS: {
       load: async () => null,
       save: async (studio, draft) => { saved[studio] = draft; return true; }
@@ -48,9 +49,12 @@ for (const studio of ['content', 'short', 'image', 'voice', 'shop']) {
   context.handoffIdea(0, studio);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.ok(saved[studio], studio + ' must save a target draft');
-  assert.equal(saved[studio].data.ideaHandoff.kind, 'idea-workspace');
-  assert.equal(saved[studio].data.ideaHandoff.category, 'content');
-  assert.equal(saved[studio].data.ideaHandoff.fields.topic, 'စမ်းသပ်ချက်');
+  assert.equal(saved[studio].data.ideaHandoff.contractVersion, 1);
+  assert.equal(saved[studio].data.ideaHandoff.source, 'ideas');
+  assert.equal(saved[studio].data.ideaHandoff.target, studio);
+  assert.equal(saved[studio].data.ideaHandoff.payload.kind, 'idea-workspace');
+  assert.equal(saved[studio].data.ideaHandoff.payload.category, 'content');
+  assert.equal(saved[studio].data.ideaHandoff.payload.fields.topic, 'စမ်းသပ်ချက်');
 }
 
 assert.equal(saved.content.data.idea, 'Idea: Idea title\\n\\nConcept: Idea concept\\n\\nHook: Idea hook\\n\\nOutline: Idea outline');
@@ -67,7 +71,7 @@ const storyContext = {
   generated: context.generated,
   generatedBrief: context.generatedBrief,
   makeResult: context.makeResult,
-  window: { AICS_HANDOFFS: { create: async (input) => { storyContext.handoff = input; return { id: 'handoff-1' }; } } },
+  window: { AICS_HANDOFFS: { build: ({ source, target, payload }) => ({ contractVersion: 1, source, target, payload, createdAt: '2026-11-30T00:00:00.000Z' }), create: async (input) => { storyContext.handoff = input; return { id: 'handoff-1' }; } } },
   localStorage: { getItem: () => null },
   document: { querySelectorAll: () => [] },
   location: { href: '' },

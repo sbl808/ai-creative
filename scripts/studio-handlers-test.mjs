@@ -1,67 +1,131 @@
-// Phase B T10 — per-studio stage handler mapping (pure, no network).
-import assert from 'node:assert';
-import { buildContentStageInput } from '../worker/src/frontend/studios/content/stage-handler.js';
-import { buildShortStageInput } from '../worker/src/frontend/studios/short/stage-handler.js';
-import { buildShopStageInput } from '../worker/src/frontend/studios/shop/stage-handler.js';
-import { buildImageStageInput } from '../worker/src/frontend/studios/image/stage-handler.js';
-import { buildVoiceStageInput } from '../worker/src/frontend/studios/voice/stage-handler.js';
+// T3 — every Studio uses one mapper for pure tests and browser execution.
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { buildStoryStageInput, stageHandlerScript as storyScript } from '../worker/src/frontend/studios/story/stage-handler.js';
+import { buildContentStageInput, stageHandlerScript as contentScript } from '../worker/src/frontend/studios/content/stage-handler.js';
+import { buildShortStageInput, stageHandlerScript as shortScript } from '../worker/src/frontend/studios/short/stage-handler.js';
+import { buildShopStageInput, stageHandlerScript as shopScript } from '../worker/src/frontend/studios/shop/stage-handler.js';
+import { buildImageStageInput, stageHandlerScript as imageScript } from '../worker/src/frontend/studios/image/stage-handler.js';
+import { buildVoiceStageInput, stageHandlerScript as voiceScript } from '../worker/src/frontend/studios/voice/stage-handler.js';
 import { STAGE_HANDLER_LOADERS, getStagePage } from '../worker/src/frontend/studioPages.js';
+import { getStudioOutputKind } from '../worker/src/models/registry.js';
 
-const up = { payload: { text: 'APPROVED' } };
 const failures = [];
-
 function check(name, fn) {
   try { fn(); } catch (error) { failures.push(name + ' — ' + error.message); }
 }
+async function checkAsync(name, fn) {
+  try { await fn(); } catch (error) { failures.push(name + ' — ' + error.message); }
+}
 
-check('content M1 builds generate body', () => {
-  const out = buildContentStageInput({ stage: 'M1', fields: { idea: 'hello', platform: 'TikTok', tone: 'Friendly' } });
-  assert.equal(out.endpoint, '/api/studio/content/generate');
-  assert.ok(out.body.idea.includes('hello'));
-  assert.ok(out.body.idea.includes('Tone: Friendly'));
-});
-check('content M2 needs approved M1 and revises', () => {
-  assert.throws(() => buildContentStageInput({ stage: 'M2', fields: {} }), /approved_m1_required/);
-  const out = buildContentStageInput({ stage: 'M2', fields: { length: 'Short' }, upstream: up });
-  assert.equal(out.endpoint, '/api/studio/content/revise');
-  assert.equal(out.body.originalContent, 'APPROVED');
-});
-check('short M1 requires idea, M3 builds video', () => {
-  assert.throws(() => buildShortStageInput({ stage: 'M1', fields: {} }), /idea_required/);
-  const out = buildShortStageInput({ stage: 'M3', fields: { ratio: '16:9' }, upstream: up });
-  assert.equal(out.endpoint, '/api/studio/short/video');
-  assert.equal(out.body.aspectRatio, '16:9');
-});
-check('shop M1 requires product', () => {
-  assert.throws(() => buildShopStageInput({ stage: 'M1', fields: {} }), /product_required/);
-  const out = buildShopStageInput({ stage: 'M1', fields: { product: 'Bag', platform: 'TikTok' } });
-  assert.equal(out.endpoint, '/api/studio/shop/content/generate');
-});
-check('image stages map to generate / prompt / ad-prompt', () => {
-  assert.equal(buildImageStageInput({ stage: 'M1', fields: { idea: 'cat' } }).endpoint, '/api/studio/image/generate');
-  assert.equal(buildImageStageInput({ stage: 'M2', fields: {}, upstream: up }).endpoint, '/api/studio/image/prompt');
-  assert.equal(buildImageStageInput({ stage: 'M3', fields: {}, upstream: up }).endpoint, '/api/studio/image/ad-prompt');
-});
-check('voice M1 requires text and hits tts', () => {
-  assert.throws(() => buildVoiceStageInput({ stage: 'M1', fields: {} }), /text_required/);
-  assert.equal(buildVoiceStageInput({ stage: 'M1', fields: { text: 'hi' } }).endpoint, '/api/studio/voice/tts');
-});
-check('every rolled-out studio has a handler loader', () => {
-  for (const studio of ['story', 'content', 'short', 'shop', 'image', 'voice']) {
-    assert.equal(typeof STAGE_HANDLER_LOADERS[studio], 'function', studio + ' handler loader missing');
-  }
+const studios = {
+  story: { build: buildStoryStageInput, script: storyScript },
+  content: { build: buildContentStageInput, script: contentScript },
+  short: { build: buildShortStageInput, script: shortScript },
+  shop: { build: buildShopStageInput, script: shopScript },
+  image: { build: buildImageStageInput, script: imageScript },
+  voice: { build: buildVoiceStageInput, script: voiceScript },
+};
+
+const cases = {
+  story: {
+    M1: { fields: { idea: 'A story', storyType: '2' } },
+    M2: { fields: { tone: 'Emotional', length: 'Long' }, upstream: { payload: { text: 'Approved brief', type: '2' } } },
+    M3: { fields: { style: 'Realistic', workflow: 'story' }, upstream: { payload: { text: 'Approved script', type: '2' } } },
+  },
+  content: {
+    M1: { fields: { idea: 'A post', audience: 'လူငယ်', tone: 'Friendly', language: 'မြန်မာ', platform: 'Facebook' } },
+    M2: { fields: { length: 'Long', goal: 'Inform' }, upstream: { payload: { text: 'Approved brief' } } },
+    M3: { fields: { videoType: 'Explainer' }, upstream: { payload: { text: 'Approved script' } } },
+  },
+  short: {
+    M1: { fields: { idea: 'A short', audience: 'လူငယ်', mainMsg: 'Learn', shortType: '2', duration: '45' } },
+    M2: { fields: { duration: '45' }, upstream: { payload: { text: 'Approved brief' } } },
+    M3: { fields: { ratio: '16:9', duration: '60' }, upstream: { payload: { text: 'Approved script' } } },
+  },
+  shop: {
+    M1: { fields: { product: 'Bag', audience: 'လူငယ်', platform: 'TikTok', contentPurpose: '2' } },
+    M2: { fields: { length: 'Long' }, upstream: { payload: { text: 'Approved product brief' } } },
+    M3: { fields: { videoPurpose: 'Product Promotion' }, upstream: { payload: { text: 'Approved shop script' } } },
+  },
+  image: {
+    M1: { fields: { idea: 'A cat', audience: 'လူငယ်', imgType: '2' } },
+    M2: { fields: { imgType: '2' }, upstream: { payload: { text: 'Approved brief' } } },
+    M3: { fields: { imgType: '2' }, upstream: { payload: { text: 'Approved prompt set' } } },
+  },
+  voice: {
+    M1: { fields: { text: 'မင်္ဂလာပါ', voiceName: 'Kore', language: 'my' } },
+    M2: { fields: { voiceName: 'Kore', language: 'my' }, upstream: { payload: { text: 'Approved brief' } } },
+    M3: { fields: { voiceNamePlan: 'Kore', language: 'my' }, upstream: { payload: { text: 'Approved script' } } },
+  },
+};
+
+async function runBrowserHandler(studioId, scriptFactory, input) {
+  let request = null;
+  const context = {
+    window: {},
+    localStorage: { getItem: () => 'test-session-token' },
+    fetch: (endpoint, options) => {
+      request = { endpoint, body: JSON.parse(options.body), headers: options.headers };
+      return Promise.resolve({ json: () => Promise.resolve({ output: 'browser-result' }) });
+    },
+    Promise, String, JSON, Error,
+  };
+  vm.runInNewContext(scriptFactory(), context);
+  await context.window.AICS_STAGE_HANDLERS[studioId].generate(input);
+  return request;
+}
+
+check('all rolled-out studios have isolated handler loaders', () => {
+  for (const studioId of Object.keys(studios)) assert.equal(typeof STAGE_HANDLER_LOADERS[studioId], 'function', studioId + ' handler loader missing');
   assert.equal(STAGE_HANDLER_LOADERS.subtitle, undefined);
 });
 
-const pages = await Promise.all(['content', 'short', 'shop', 'image', 'voice'].map((s) => getStagePage(s, 'm3')));
-pages.forEach((page, index) => {
-  if (!page) failures.push('m3 page missing for studio #' + index);
-  else if (!/AICS_STAGE_HANDLERS/.test(page)) failures.push('m3 page lacks handler script for studio #' + index);
+check('every Studio maps M1/M2/M3 to its central output kind', () => {
+  for (const [studioId, handler] of Object.entries(studios)) {
+    for (const stage of ['M1', 'M2', 'M3']) {
+      const input = { stage, ...cases[studioId][stage] };
+      assert.equal(handler.build(input).outputKind, getStudioOutputKind(studioId, stage), studioId + ' ' + stage + ' output kind mismatch');
+    }
+  }
+});
+
+await checkAsync('browser and pure mappings send identical requests for all 18 stage combinations', async () => {
+  for (const [studioId, handler] of Object.entries(studios)) {
+    for (const stage of ['M1', 'M2', 'M3']) {
+      const input = { stage, ...cases[studioId][stage] };
+      const pure = handler.build(input);
+      const browser = await runBrowserHandler(studioId, handler.script, input);
+      assert.equal(browser.endpoint, pure.endpoint, studioId + ' ' + stage + ' endpoint differs');
+      assert.equal(JSON.stringify(browser.body), JSON.stringify(pure.body), studioId + ' ' + stage + ' body differs');
+      assert.equal(browser.headers.Authorization, 'Bearer test-session-token');
+    }
+  }
+});
+
+check('M1 validation and approved-upstream gates are consistent', () => {
+  assert.throws(() => buildStoryStageInput({ stage: 'M1', fields: {} }), /idea_required/);
+  assert.throws(() => buildContentStageInput({ stage: 'M2', fields: {} }), /approved_m1_required/);
+  assert.throws(() => buildShortStageInput({ stage: 'M3', fields: {} }), /approved_m2_required/);
+  assert.throws(() => buildShopStageInput({ stage: 'M1', fields: {} }), /product_required/);
+  assert.throws(() => buildImageStageInput({ stage: 'M2', fields: {} }), /approved_m1_required/);
+  assert.throws(() => buildVoiceStageInput({ stage: 'M1', fields: {} }), /text_required/);
+  for (const handler of Object.values(studios)) {
+    assert.throws(() => handler.build({ stage: 'M9', fields: {} }), /invalid_stage/);
+  }
+});
+
+await checkAsync('all rolled-out M3 pages include their own handler script', async () => {
+  for (const studioId of Object.keys(studios)) {
+    const page = await getStagePage(studioId, 'm3');
+    assert.ok(page, studioId + ' M3 page missing');
+    assert.ok(page.includes("window.AICS_STAGE_HANDLERS['" + studioId + "']"), studioId + ' browser handler missing');
+  }
 });
 
 if (failures.length) {
   console.error('studio-handlers-test failed:');
-  failures.forEach((f) => console.error('  - ' + f));
+  failures.forEach((failure) => console.error('  - ' + failure));
   process.exit(1);
 }
-console.log('studio-handlers-test: all checks passed');
+console.log('studio-handlers-test: all 18 browser/pure stage mappings passed');

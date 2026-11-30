@@ -1,16 +1,16 @@
-// Image Studio — stage handler (Phase B T10). Studio-owned mapping to the Image APIs.
-// Contract: window.AICS_STAGE_HANDLERS.image.generate({ stage, fields, upstream }).
-import { handlerScript, upstreamTextOf, composeIdea } from '../../models/stage-handler-kit.js';
+// Image Studio — stage handler. Studio-owned mapping; shared kit owns browser fetch plumbing.
+import { handlerScript } from '../../models/stage-handler-kit.js';
 
-export function buildImageStageInput({ stage, fields, upstream }) {
-  const f = fields || {};
-  const modelId = String(stage || 'M1').toUpperCase();
-  const up = upstreamTextOf(upstream);
+function mapImageStageInput(input) {
+  const f = (input && input.fields) || {};
+  const modelId = String((input && input.stage) || 'M1').toUpperCase();
+  const payload = (input && input.upstream && input.upstream.payload) || {};
+  const up = String(payload.text || payload.output || '').trim();
 
   if (modelId === 'M1') {
     if (!String(f.idea || '').trim()) throw new Error('idea_required');
-    const idea = composeIdea([String(f.idea || '').trim(), f.audience ? 'Audience: ' + f.audience : '']);
-    return { endpoint: '/api/studio/image/generate', body: { idea: idea, type: f.imgType || '1' }, outputKind: 'image_brief' };
+    const idea = [String(f.idea || '').trim(), f.audience ? 'Audience: ' + f.audience : ''].filter(Boolean).join(String.fromCharCode(10));
+    return { endpoint: '/api/studio/image/generate', body: { idea, type: f.imgType || '1' }, outputKind: 'image_brief' };
   }
 
   if (modelId === 'M2') {
@@ -18,30 +18,15 @@ export function buildImageStageInput({ stage, fields, upstream }) {
     return { endpoint: '/api/studio/image/prompt', body: { idea: up, type: f.imgType || '1' }, outputKind: 'image_prompt_set' };
   }
 
+  if (modelId !== 'M3') throw new Error('invalid_stage');
   if (!up) throw new Error('approved_m2_required');
   return { endpoint: '/api/studio/image/ad-prompt', body: { prompt: up, type: f.imgType || '1' }, outputKind: 'image_production_plan' };
 }
 
-/** Browser: registers AICS_STAGE_HANDLERS.image.generate. */
-export function stageHandlerScript() {
-  const mapper = function (input) {
-    var f = (input && input.fields) || {};
-    var stage = String((input && input.stage) || 'M1').toUpperCase();
-    var payload = (input && input.upstream && input.upstream.payload) || {};
-    var up = String(payload.text || payload.output || '').trim();
-    function compose(lines) { return lines.filter(function (l) { return !!l; }).join('\n'); }
+export function buildImageStageInput(input) {
+  return mapImageStageInput(input || {});
+}
 
-    if (stage === 'M1') {
-      if (!String(f.idea || '').trim()) throw new Error('idea_required');
-      var idea = compose([String(f.idea || '').trim(), f.audience ? 'Audience: ' + f.audience : '']);
-      return { endpoint: '/api/studio/image/generate', body: { idea: idea, type: f.imgType || '1' } };
-    }
-    if (stage === 'M2') {
-      if (!up) throw new Error('approved_m1_required');
-      return { endpoint: '/api/studio/image/prompt', body: { idea: up, type: f.imgType || '1' } };
-    }
-    if (!up) throw new Error('approved_m2_required');
-    return { endpoint: '/api/studio/image/ad-prompt', body: { prompt: up, type: f.imgType || '1' } };
-  };
-  return handlerScript('image', mapper);
+export function stageHandlerScript() {
+  return handlerScript('image', mapImageStageInput);
 }

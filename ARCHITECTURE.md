@@ -93,7 +93,7 @@ Studio page loading contract (V2 Phase 1): unknown slug → `404 STUDIO_NOT_FOUN
 - `config/studios.js` → `STUDIO_MODEL_STAGES` — per-studio M1/M2/M3 stage flags and `outputKind` for the Universal 3-Model architecture (see `STUDIOS.md`).
 - `config/features.js` — `FEATURE_REGISTRY` (27 features: access FREE/PRO + limit) — mirrors the legacy hard-coded plan logic.
 
-## 7. Story 11-Layer Brain (v2.1 — Story Studio only)
+## 7. Story 12-Layer Brain (v2.1 — Story Studio only)
 
 Generic Engine တစ်ခုတည်း — Story Type / Video Workflow တစ်ခုချင်းစီအတွက် Engine မဖန်တီး (per-type duplicate engine မရှိ)။ Config / Knowledge / Prompt များကို CMS မှ selected သာ dynamic-load လုပ်သည်။
 

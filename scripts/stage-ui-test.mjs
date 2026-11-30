@@ -1,7 +1,7 @@
 // T6 — stage actions and approval gates (pure rules + page wiring).
 import assert from 'node:assert/strict';
 import {
-  stageStateFor, canGenerate, canApprove, canEdit, nextVersion, isStaleRecord, splitByModel, cascadeTargets,
+  stageStateFor, canGenerate, canApprove, canEdit, nextVersion, isStaleRecord, splitByModel, cascadeTargets, stageUiScript,
 } from '../worker/src/frontend/models/stage-ui.js';
 import { getStagePage } from '../worker/src/frontend/studioPages.js';
 
@@ -11,7 +11,7 @@ async function check(name, fn) {
   catch (error) { failures.push(name + ': ' + error.message); console.log('  ✘ ' + name); }
 }
 
-const rec = (modelId, version, state) => ({ artifactId: 'a-' + modelId, modelId, version, state, contentHash: 'h' + version });
+const rec = (modelId, version, status) => ({ artifactId: 'a-' + modelId, modelId, version, status, contentHash: 'h' + version });
 
 async function main() {
   await check('state derives from records (approved wins, revoked resets)', () => {
@@ -20,6 +20,17 @@ async function main() {
     assert.equal(stageStateFor([rec('M1', 1, 'generated'), rec('M1', 1, 'approved')]), 'approved');
     assert.equal(stageStateFor([rec('M1', 2, 'stale')]), 'stale');
     assert.equal(stageStateFor([rec('M1', 3, 'revoked')]), 'empty');
+  });
+
+  await check('persisted status field drives stage state; legacy state remains readable', () => {
+    assert.equal(stageStateFor([{ modelId: 'M1', version: 1, status: 'approved' }]), 'approved');
+    assert.equal(stageStateFor([{ modelId: 'M1', version: 1, state: 'approved' }]), 'approved');
+  });
+
+  await check('browser wiring reads persisted status and registry output kind', () => {
+    const script = stageUiScript();
+    assert.match(script, /record\.status \|\| record\.state/);
+    assert.match(script, /outputKind: document\.body\.getAttribute\('data-output-kind'\)/);
   });
 
   await check('M2/M3 cannot generate without an approved upstream', () => {
@@ -71,7 +82,7 @@ async function main() {
 
   await check('stage page carries wiring and scripts', async () => {
     const html = await getStagePage('story', 'm2');
-    assert.match(html, /<body data-studio="story" data-stage="M2">/);
+    assert.match(html, /<body\b(?=[^>]*data-studio="story")(?=[^>]*data-stage="M2")(?=[^>]*data-output-kind="story_script")[^>]*>/);
     assert.match(html, /AICS_STAGE_HANDLERS/);
     assert.match(html, /AICS_MODEL_CLIENT/);
     assert.match(html, /data-action="approve"/);
