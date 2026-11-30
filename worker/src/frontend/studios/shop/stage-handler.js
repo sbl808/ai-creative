@@ -9,7 +9,7 @@ function mapShopStageInput(input) {
 
   if (modelId === 'M1') {
     if (!String(f.product || '').trim()) throw new Error('product_required');
-    const idea = [String(f.product || '').trim(), f.audience ? 'Audience: ' + f.audience : '', f.platform ? 'Platform: ' + f.platform : ''].filter(Boolean).join('\\n');
+    const idea = [String(f.product || '').trim(), f.audience ? 'Audience: ' + f.audience : '', f.platform ? 'Platform: ' + f.platform : ''].filter(Boolean).join(String.fromCharCode(10));
     return { endpoint: '/api/studio/shop/content/generate', body: { idea, type: f.contentPurpose || '1' }, outputKind: 'product_brief' };
   }
 

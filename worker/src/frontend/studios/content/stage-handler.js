@@ -6,7 +6,7 @@ function mapContentStageInput(input) {
   const modelId = String((input && input.stage) || 'M1').toUpperCase();
   const payload = (input && input.upstream && input.upstream.payload) || {};
   const up = String(payload.text || payload.output || '').trim();
-  const compose = (lines) => lines.filter(Boolean).join('\\n');
+  const compose = (lines) => lines.filter(Boolean).join(String.fromCharCode(10));
 
   if (modelId === 'M1') {
     const idea = compose([

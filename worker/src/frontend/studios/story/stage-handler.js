@@ -16,9 +16,10 @@ function mapStoryStageInput(input) {
 
   if (modelId === 'M2') {
     if (!upstreamText) throw new Error('approved_m1_required');
-    const idea = '[Approved Brief]\\n' + upstreamText
-      + (f.tone ? '\\nTone: ' + f.tone : '')
-      + (f.length ? '\\nLength: ' + f.length : '');
+    const newline = String.fromCharCode(10);
+    const idea = '[Approved Brief]' + newline + upstreamText
+      + (f.tone ? newline + 'Tone: ' + f.tone : '')
+      + (f.length ? newline + 'Length: ' + f.length : '');
     return { endpoint: '/api/studio/story/generate', body: { idea, type }, outputKind: 'story_script' };
   }
 

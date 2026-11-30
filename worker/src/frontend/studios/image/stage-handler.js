@@ -9,7 +9,7 @@ function mapImageStageInput(input) {
 
   if (modelId === 'M1') {
     if (!String(f.idea || '').trim()) throw new Error('idea_required');
-    const idea = [String(f.idea || '').trim(), f.audience ? 'Audience: ' + f.audience : ''].filter(Boolean).join('\\n');
+    const idea = [String(f.idea || '').trim(), f.audience ? 'Audience: ' + f.audience : ''].filter(Boolean).join(String.fromCharCode(10));
     return { endpoint: '/api/studio/image/generate', body: { idea, type: f.imgType || '1' }, outputKind: 'image_brief' };
   }
 
