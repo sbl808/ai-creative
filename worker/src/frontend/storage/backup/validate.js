@@ -54,6 +54,40 @@ function installBackupValidator(target, config) {
     }
   }
 
+  function validateCreationMedia(record) {
+    var value = record.media_data;
+    if (typeof value !== 'string' || value.length === 0) return;
+
+    var payload = value;
+    var declaredMime = typeof record.media_mime === 'string'
+      ? record.media_mime.trim().toLowerCase()
+      : '';
+    var embeddedMime = '';
+    var dataUrl = /^data:([^;,]+);base64,(.*)$/i.exec(value);
+
+    if (value.slice(0, 5).toLowerCase() === 'data:') {
+      if (!dataUrl) throw fail('backup_invalid_record');
+      embeddedMime = dataUrl[1].toLowerCase();
+      payload = dataUrl[2];
+    }
+
+    if (embeddedMime && declaredMime && embeddedMime !== declaredMime) {
+      throw fail('backup_invalid_record');
+    }
+
+    var mime = embeddedMime || declaredMime;
+    var expectedMediaType = mime === 'image/png' ? 'image' :
+      mime === 'audio/wav' ? 'audio' : '';
+
+    if (!expectedMediaType ||
+        (record.media_type != null && record.media_type !== '' &&
+          String(record.media_type).toLowerCase() !== expectedMediaType) ||
+        payload.length % 4 !== 0 ||
+        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(payload)) {
+      throw fail('backup_invalid_record');
+    }
+  }
+
   function scanJson(value, depth, counter) {
     counter.count += 1;
     if (counter.count > maxNodes || depth > maxDepth) throw fail('backup_complexity_limit');
@@ -85,6 +119,7 @@ function installBackupValidator(target, config) {
     optionalString(record, 'media_type', 100);
     optionalString(record, 'media_mime', 200);
     optionalString(record, 'media_data', maxBytes);
+    validateCreationMedia(record);
     if (hasOwn(record, 'is_favorite') &&
         typeof record.is_favorite !== 'number' && typeof record.is_favorite !== 'boolean') {
       throw fail('backup_invalid_record');
