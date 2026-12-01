@@ -145,6 +145,8 @@ jobs:
           node-version: 22
       - name: Run security tests
         run: node --experimental-default-type=module scripts/security-tests.mjs
+      - name: Run Settings HTTPS contact URL validation tests
+        run: node --experimental-default-type=module scripts/settings-contact-url-validation-test.mjs
 
   browser-static:
     name: Browser script static checks
