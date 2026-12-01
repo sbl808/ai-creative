@@ -312,6 +312,16 @@ function loadSettings(){
     document.getElementById('tab-profile').innerHTML='<div class="empty-state">Browser ထဲရှိ Settings ကို ရယူ၍ မရပါ။ ဒေတာမပြောင်းလဲထားပါ။ Browser Storage ကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။</div>';
   });
 }
+function safeHttpsContactUrl(value){
+  if(typeof value!=='string'||!value.trim()) return '';
+  try{
+    var parsed=new URL(value.trim());
+    if(parsed.protocol!=='https:'||!parsed.hostname) return '';
+    return parsed.href;
+  }catch(e){
+    return '';
+  }
+}
 function loadPlanCatalog(){
   var host=document.getElementById('planCatalogUser');
   if(!host){
@@ -335,8 +345,10 @@ function loadPlanCatalog(){
     html+='</div>';
     var contacts=d.contacts||{};
     var links='';
-    if(contacts.facebook_messenger_url)links+='<a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(contacts.facebook_messenger_url)+'">Facebook Messenger · Upgrade / Contact</a>';
-    if(contacts.telegram_url)links+='<a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(contacts.telegram_url)+'">Telegram · Upgrade / Contact</a>';
+    var facebookUrl=safeHttpsContactUrl(contacts.facebook_messenger_url);
+    var telegramUrl=safeHttpsContactUrl(contacts.telegram_url);
+    if(facebookUrl)links+='<a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(facebookUrl)+'">Facebook Messenger · Upgrade / Contact</a>';
+    if(telegramUrl)links+='<a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(telegramUrl)+'">Telegram · Upgrade / Contact</a>';
     if(links)html+='<div class="plan-catalog-links">'+links+'</div>';
     host.innerHTML=html;
   }).catch(function(){host.innerHTML='<div class="plan-catalog-title">Plans & Pricing</div><p class="hint">Plan information is temporarily unavailable.</p>';});
