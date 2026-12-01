@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { HELPERS_SCRIPT } from '../worker/src/frontend/studios/shop/helpers.js';
 
-const helperMatch = HELPERS_SCRIPT.match(/function showStepError\\(id,rid,msg\\)\\s*\\{[\\s\\S]*?\\n\\}/);
+const helperMatch = HELPERS_SCRIPT.match(/function showStepError\(id,rid,msg\)\s*\{[\s\S]*?\n\}/);
 assert.ok(helperMatch, 'Shop helpers must define showStepError');
 
 class FakeElement {
@@ -69,13 +69,13 @@ assert.equal(errorElement.children.filter((node) => node.tagName === 'BR').lengt
 assert.equal(errorElement.children.map((node) => node.textContent).filter(Boolean).join('|'),
   'First line|Second line|Third line');
 
-showStepError('stepErr', 'stepRetry', 'Actual line 1\\nActual line 2'.replace('\\\\n', '\\n'));
+showStepError('stepErr', 'stepRetry', ['Actual line 1', 'Actual line 2'].join(String.fromCharCode(10)));
 assert.equal(errorElement.children.filter((node) => node.tagName === 'BR').length, 1,
   'Actual newline characters must also preserve line breaks');
 
 assert.doesNotMatch(helperMatch[0], /innerHTML|insertAdjacentHTML|outerHTML/,
   'Step errors must not use HTML parsing sinks');
 assert.match(helperMatch[0], /createTextNode/);
-assert.match(helperMatch[0], /createElement\\('br'\\)/);
+assert.match(helperMatch[0], /createElement\('br'\)/);
 
 console.log('Shop Studio safe error rendering tests passed.');
