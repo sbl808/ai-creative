@@ -10,6 +10,7 @@ import { listEnabledStudios, SITE_LINKS } from '../config/studios.js';
 import { AICS_RESULT_BOX_CSS, AICS_RESULT_BOX_SCRIPT, AICS_STREAM_SCRIPT } from './shared-ui.js';
 import { AICS_DESIGN_SYSTEM_CSS, AICS_STUDIO_UI_CSS } from './design-system.js';
 import { IDEA_ENTRY_LABELS } from './ideas/entry.js';
+import { renderIcon } from './components/icons.js';
 import { clientStorageScript } from './storage/client-storage.js';
 import { i18nRuntimeScript } from './i18n/runtime.js';
 
@@ -25,28 +26,9 @@ function safeScriptJson(value) {
   });
 }
 
-// Dependency-free Lucide-compatible outline SVGs for shared navigation.
-const SHELL_ICONS = {
-  home: '<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/>',
-  history: '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
-  book: '<path d="M12 7v14"/><path d="M3 18V5a2 2 0 0 1 2-2h4a3 3 0 0 1 3 3 3 3 0 0 1 3-3h4a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-4a3 3 0 0 0-3 2 3 3 0 0 0-3-2H5a2 2 0 0 1-2-2Z"/>',
-  pen: '<path d="m18 2 4 4"/><path d="M7 13 3 21l8-4L21 7l-4-4L7 13Z"/><path d="m14 6 4 4"/>',
-  clapperboard: '<path d="M4 4h16v16H4z"/><path d="m4 9 16-5"/><path d="m9 4 3 5"/><path d="m15 4 3 5"/>',
-  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
-  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>',
-  shoppingBag: '<path d="M6 7h12l1 14H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
-  folder: '<path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/>',
-  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.8Z" transform="translate(-1 -1)"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7 2 2-2 2 2 2-2.5 2.5-2-2-3.4 3.4"/>',
-  shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
-  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
-  message: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>',
-  logOut: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-  sparkles: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z"/>'
-};
+// Shared icon markup is centralized in the allowlisted Icon Registry.
 export function shellIcon(name) {
-  return '<svg class="lucide-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (SHELL_ICONS[name] || SHELL_ICONS.sparkles) + '</svg>';
+  return renderIcon(name);
 }
 const STUDIO_SHELL_ICONS = { story: 'book', content: 'pen', short: 'clapperboard', image: 'image', voice: 'mic', shop: 'shoppingBag' };
 
@@ -152,7 +134,7 @@ export function renderSidebar(activeId, opts) {
 }
 
 // ---- Shared Responsive CSS (Phase 6 — Rule 7) ----
-// Desktop ≥1200px / iPad 769–1199px (Compact Sidebar) / Phone ≤768px (Topbar + Drawer Sidebar + Touch)
+// Desktop ≥1200px / Tablet 768–1199px (Compact Sidebar) / Mobile ≤767px (Topbar + Drawer Sidebar + Touch)
 // စာမျက်နှာတိုင်း ဤ Style ကို ရရှိသောကြောင့် Responsive ကို နေရာတစ်ခုတည်းမှ ထိန်းချုပ်သည်
 function responsiveStyles() {
   return '<style>\n' +
@@ -165,7 +147,7 @@ function responsiveStyles() {
     '.aics-app .layout > .sidebar{display:flex;flex-direction:column;width:232px;flex:0 0 232px;background:var(--aics-surface);border:1px solid var(--aics-border);border-radius:var(--aics-radius-lg);margin:16px 12px;padding:14px 12px;box-sizing:border-box;height:calc(100vh - 95px);position:sticky;top:79px;z-index:90;overflow:hidden;box-shadow:var(--aics-shadow-sm);}\n' +
     '.aics-app .layout > .sidebar .sidebar-nav{width:100%;box-sizing:border-box;}\n' +
     '.aics-app .nav-label{font-size:10px;font-weight:650;color:var(--aics-text-soft);letter-spacing:1.1px;margin:18px 0 7px 10px;text-transform:uppercase;}\n' +
-    '.aics-app .nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;box-sizing:border-box;border-radius:var(--aics-radius-sm);color:var(--aics-text-muted);text-decoration:none;cursor:pointer;font-size:13px;margin-bottom:2px;border:1px solid transparent;transition:background .16s,color .16s,border-color .16s;line-height:1.45;}\n' +
+    '.aics-app .nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--aics-ds-touch-target,44px);padding:8px 10px;box-sizing:border-box;border-radius:var(--aics-radius-sm);color:var(--aics-text-muted);text-decoration:none;cursor:pointer;font-size:13px;margin-bottom:2px;border:1px solid transparent;transition:background .16s,color .16s,border-color .16s;line-height:1.45;}\n' +
     '.aics-app .nav-item:hover{background:var(--aics-surface-subtle);color:var(--aics-text);}\n' +
     '.aics-app .nav-item.active{background:var(--aics-primary-soft);color:var(--aics-primary);border-color:var(--aics-primary-border);font-weight:600;}\n' +
     '.aics-app .nav-item.active:hover{color:var(--aics-primary-hover);}\n' +
@@ -182,7 +164,7 @@ function responsiveStyles() {
     '.aics-app .aics-session-title{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;}\n' +
     '.aics-app .aics-session-date,.aics-app .aics-session-muted{font-size:10px;color:var(--aics-text-muted);line-height:1.5;}\n' +
     '.aics-app .aics-session-muted{padding:6px 10px;}\n' +
-    '.aics-app .aics-session-more{display:block;width:calc(100% - 20px);margin:5px 10px;padding:7px 9px;border:1px solid var(--aics-border);border-radius:8px;background:var(--aics-surface-subtle);color:var(--aics-text-muted);font:inherit;font-size:11px;cursor:pointer;}\n' +
+    '.aics-app .aics-session-more{display:block;width:calc(100% - 20px);margin:5px 10px;padding:7px 9px;border:1px solid var(--aics-border);border-radius:8px;background:var(--aics-surface-subtle);color:var(--aics-text-muted);font:inherit;font-size:11px;cursor:pointer;min-height:var(--aics-ds-touch-target,44px);}\n' +
     '.aics-app .aics-session-more.is-hidden{display:none;}\n' +
     '.side-btn.aics-admin-link{display:none;}\n' +
     '.aics-app .side-btn.aics-admin-link{display:none;}\n' +
@@ -192,13 +174,13 @@ function responsiveStyles() {
     '.aics-app .aics-session-more:hover{border-color:var(--aics-primary-border);color:var(--aics-primary);}\n' +
     '.aics-app .aics-session-more:disabled{opacity:.5;cursor:wait;}\n' +
     '.aics-app .sidebar-bottom{flex-shrink:0;margin-top:16px;padding-top:12px;border-top:1px solid var(--aics-border);width:100%;box-sizing:border-box;}\n' +
-    '.aics-app .side-btn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:8px 10px;min-height:40px;border-radius:var(--aics-radius-sm);background:transparent;color:var(--aics-text-muted);border:1px solid transparent;font-size:12.5px;cursor:pointer;margin-bottom:3px;text-decoration:none;transition:background .16s,color .16s,border-color .16s;font-family:inherit;}\n' +
+    '.aics-app .side-btn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:8px 10px;min-height:var(--aics-ds-touch-target,44px);border-radius:var(--aics-radius-sm);background:transparent;color:var(--aics-text-muted);border:1px solid transparent;font-size:12.5px;cursor:pointer;margin-bottom:3px;text-decoration:none;transition:background .16s,color .16s,border-color .16s;font-family:inherit;}\n' +
     '.aics-app .side-btn:hover,.aics-app .side-btn.active{background:var(--aics-surface-subtle);border-color:var(--aics-border);color:var(--aics-text);}\n' +
     '.aics-app .aics-main{flex:1 1 auto;min-width:0;max-width:none;margin:0;padding:20px 24px;box-sizing:border-box;}\n' +
     '.aics-app .main-content{flex:1 1 auto;min-width:0;max-width:none;margin:0;padding:20px 24px;box-sizing:border-box;}\n' +
     '.aics-app .backdrop{display:none;position:fixed;inset:0;background:rgba(16,24,40,.38);z-index:298;backdrop-filter:blur(2px);}\n' +
     '.aics-app .backdrop.show{display:block;}\n' +
-    '.aics-menu-btn,.hamburger,.menu-btn{display:none;position:fixed;top:14px;left:14px;z-index:300;width:42px;height:42px;border-radius:var(--aics-radius-sm);background:var(--aics-surface);border:1px solid var(--aics-border);color:var(--aics-text);font-size:20px;cursor:pointer;align-items:center;justify-content:center;box-shadow:var(--aics-shadow-sm);padding:0;line-height:1;}\n' +
+    '.aics-menu-btn,.hamburger,.menu-btn{display:none;position:fixed;top:14px;left:14px;z-index:300;width:44px;height:44px;border-radius:var(--aics-radius-sm);background:var(--aics-surface);border:1px solid var(--aics-border);color:var(--aics-text);font-size:20px;cursor:pointer;align-items:center;justify-content:center;box-shadow:var(--aics-shadow-sm);padding:0;line-height:1;}\n' +
     '.aics-app .aics-header{display:flex;align-items:center;gap:14px;padding:10px 20px;min-height:63px;background:var(--aics-surface);border-bottom:1px solid var(--aics-border);position:sticky;top:0;z-index:150;width:100%;box-sizing:border-box;}\n' +
     '.aics-app .aics-brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}\n' +
     '.aics-app .aics-title{font-size:16px;font-weight:700;letter-spacing:-.2px;color:var(--aics-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}\n' +
@@ -236,8 +218,8 @@ function responsiveStyles() {
     'html[data-aics-theme="light"] .aics-app [class*="card"],html[data-aics-theme="light"] .aics-app [class*="panel"],html[data-aics-theme="light"] .aics-app [class*="tile"]{background:var(--aics-surface)!important;color:var(--aics-text)!important;border-color:var(--aics-border)!important;box-shadow:var(--aics-shadow-sm);}\n' +
     'html[data-aics-theme="light"] .aics-app [class*="muted"],html[data-aics-theme="light"] .aics-app [class*="subtitle"],html[data-aics-theme="light"] .aics-app [class*="label"]{color:var(--aics-text-muted);}\n' +
     'html[data-aics-theme="dark"] .aics-app [class*="card"],html[data-aics-theme="dark"] .aics-app [class*="panel"],html[data-aics-theme="dark"] .aics-app [class*="tile"]{background:var(--aics-surface);color:var(--aics-text);border-color:var(--aics-border);}\n' +
-    '.aics-theme-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:9px 12px;border:1px solid var(--aics-border);border-radius:10px;background:var(--aics-surface-subtle);color:var(--aics-text);font:inherit;font-size:13px;cursor:pointer;text-align:left;} .aics-theme-toggle:focus-visible{outline:3px solid var(--aics-focus);outline-offset:2px;} .aics-theme-toggle svg{width:16px;height:16px;flex:none;}\n' +
-    'a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible,[role="link"]:focus-visible{outline:3px solid var(--aics-focus);outline-offset:2px;} .aics-app button,.aics-app [role="button"]{touch-action:manipulation;} .aics-app button:not(.icon-btn){min-height:36px;}\n' +
+    '.aics-theme-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--aics-ds-touch-target,44px);padding:9px 12px;border:1px solid var(--aics-border);border-radius:10px;background:var(--aics-surface-subtle);color:var(--aics-text);font:inherit;font-size:13px;cursor:pointer;text-align:left;} .aics-theme-toggle:focus-visible{outline:3px solid var(--aics-focus);outline-offset:2px;} .aics-theme-toggle svg{width:16px;height:16px;flex:none;}\n' +
+    'a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible,[role="link"]:focus-visible{outline:3px solid var(--aics-focus);outline-offset:2px;} .aics-app button,.aics-app [role="button"]{touch-action:manipulation;} .aics-app button:not(.icon-btn){min-height:36px;} .aics-app .side-btn,.aics-app .aics-session-more,.aics-app .aics-theme-toggle{min-height:var(--aics-ds-touch-target,44px);}\n' +
     '@media (prefers-reduced-motion:reduce){.aics-app .nav-item,.aics-app .side-btn,.aics-app .layout > .sidebar{transition:none;}}\n' +
     '</style>';
 }

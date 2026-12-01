@@ -29,9 +29,11 @@ assert.ok(settings.includes('id="prefsForm"') && settings.includes("addEventList
 assert.ok(projects.includes('data-project-action="create"'), 'Projects create action marker exists');
 assert.ok(projects.includes("document.addEventListener('keydown'"), 'Projects Enter key listener exists');
 
-for (const action of ['open-image', 'favorite', 'toggle-full', 'copy', 'remove']) {
-  assert.ok(creations.includes('data-creation-action="' + action + '"'), 'Creations action marker: ' + action);
+assert.ok(creations.includes("setAttribute('data-creation-action','open-image')"), 'Creations open-image action is assigned through the DOM API');
+for (const action of ['favorite', 'toggle-full', 'copy', 'remove']) {
+  assert.ok(creations.includes("'"+action+"'"), 'Creations action is registered: ' + action);
 }
+assert.ok(creations.includes("setAttribute('data-creation-id',String(id))"), 'Creations action IDs are assigned through the DOM API');
 assert.ok(creations.includes("document.addEventListener('input'") && creations.includes("document.addEventListener('change'"), 'Creations search and filter listeners exist');
 
 console.log('Home, Settings, Projects, and Creations delegated event tests passed.');

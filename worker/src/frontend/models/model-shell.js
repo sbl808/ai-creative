@@ -1,13 +1,14 @@
 // Unified Model 1/2/3 presentation helpers (Phase 3 + Phase 8 groundwork).
 // Pure string builders so every Studio renders the same workflow without
 // adopting a framework. No DOM access at build time.
+import { renderComponent, renderFieldList } from '../components/registry.js';
 export const MODEL_SHELL_CSS = String.raw`
 .aics-model-header{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-bottom:1px solid rgba(148,163,184,.18);background:rgba(15,23,42,.55)}
 .aics-model-header h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px;color:#e2e8f0}
 .aics-model-header p{margin:0;font-size:12.5px;line-height:1.5;color:#94a3b8}
-.aics-model-nav{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.aics-model-nav{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .aics-model-nav::-webkit-scrollbar{display:none}
-.aics-model-tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.55);color:#cbd5e1;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.aics-model-tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px;min-height:44px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.55);color:#cbd5e1;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
 .aics-model-tab[data-state="approved"]{border-color:rgba(52,211,153,.55);color:#6ee7b7}
 .aics-model-tab[data-state="stale"]{border-color:rgba(251,191,36,.55);color:#fcd34d}
 .aics-model-tab[data-active="true"]{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.55);color:#e0f2fe}
@@ -42,8 +43,12 @@ export const MODEL_SHELL_CSS = String.raw`
 .aics-result-meta span{padding:2px 8px;border-radius:999px;border:1px solid rgba(148,163,184,.25)}
 .aics-result-body{margin:0;font-size:13px;line-height:1.6;color:#e2e8f0;white-space:pre-wrap;word-break:break-word}
 .aics-empty{font-size:12.5px;line-height:1.6;color:#94a3b8;padding:14px;border-radius:12px;border:1px dashed rgba(148,163,184,.3);background:rgba(30,41,59,.3)}
+.aics-status{display:inline-flex;align-items:center;margin-left:7px;padding:2px 7px;border-radius:999px;border:1px solid rgba(148,163,184,.22);font-size:10px;line-height:1.4;color:#94a3b8}
+.aics-status[data-status="approved"]{color:#6ee7b7;border-color:rgba(52,211,153,.45)}
+.aics-status[data-status="stale"],.aics-status[data-status="error"]{color:#fcd34d;border-color:rgba(251,191,36,.45)}
 @media (max-width:390px){.aics-model-section{padding:12px}.aics-model-tab{padding:7px 10px;font-size:12px}.aics-model-btn{flex:1 1 calc(50% - 4px);padding:10px 12px}.aics-command-bar{padding:8px 10px}.aics-result{padding:10px 12px}}
-@media (min-width:768px){.aics-model-header{flex-direction:row;align-items:center;justify-content:space-between}.aics-model-nav{gap:10px}.aics-model-section{padding:18px 22px 24px}.aics-command-bar{position:static;padding:12px 0 0;border-top:none;background:transparent;backdrop-filter:none}}
+@media (min-width:768px) and (max-width:1199px){.aics-model-header{flex-direction:row;align-items:center;justify-content:space-between}.aics-model-nav{gap:10px}.aics-model-section{padding:18px 22px 24px}.aics-command-bar{position:static;padding:12px 0 0;border-top:none;background:transparent;backdrop-filter:none}}
+@media (min-width:1200px){.aics-model-header{flex-direction:row;align-items:center;justify-content:space-between}.aics-model-nav{gap:12px;padding:12px 16px}.aics-model-section{padding:22px 28px 28px}.aics-command-bar{position:static;padding:14px 0 0;border-top:none;background:transparent;backdrop-filter:none}}
 `;
 
 function escapeHtml(value) {
@@ -70,7 +75,9 @@ export function renderWorkflowNav({ models, activeModel, states }) {
       const active = model.modelId === activeModel ? 'true' : 'false';
       return '<button type="button" class="aics-model-tab" data-model="' + escapeHtml(model.modelId)
         + '" data-state="' + escapeHtml(state) + '" data-active="' + active + '">'
-        + escapeHtml(model.modelId + ' · ' + model.label) + '</button>';
+        + escapeHtml(model.modelId + ' · ' + model.label)
+        + renderComponent('status', { state })
+        + '</button>';
     }).join('')
     + '</nav>';
 }
@@ -116,27 +123,7 @@ export function renderStageFields({ modelId, fields }) {
   if (modelId !== 'M1') return '';
   const list = Array.isArray(fields) ? fields : [];
   if (!list.length) return '';
-  return '<div class="aics-fields" data-owner="M1">' + list.map((field) => {
-    const name = escapeHtml(field.name);
-    const label = '<label class="aics-field-label" for="aics-field-' + name + '">' + escapeHtml(field.label) + '</label>';
-    let control;
-    if (field.type === 'select') {
-      const options = (field.options || []).map((option) => {
-        const value = typeof option === 'string' ? option : option.value;
-        const text = typeof option === 'string' ? option : (option.label || option.value);
-        const selected = String(field.value === undefined ? '' : field.value) === String(value) ? ' selected' : '';
-        return '<option value="' + escapeHtml(value) + '"' + selected + '>' + escapeHtml(text) + '</option>';
-      }).join('');
-      control = '<select class="aics-select" id="aics-field-' + name + '" data-field="' + name + '">' + options + '</select>';
-    } else if (field.type === 'textarea') {
-      control = '<textarea class="aics-textarea" id="aics-field-' + name + '" data-field="' + name + '" rows="4" placeholder="'
-        + escapeHtml(field.placeholder || '') + '">' + escapeHtml(field.value || '') + '</textarea>';
-    } else {
-      control = '<input class="aics-input" id="aics-field-' + name + '" data-field="' + name + '" type="text" placeholder="'
-        + escapeHtml(field.placeholder || '') + '" value="' + escapeHtml(field.value || '') + '">';
-    }
-    return '<div class="aics-field">' + label + control + '</div>';
-  }).join('') + '</div>';
+  return '<div class="aics-fields" data-owner="M1">' + renderFieldList(list) + '</div>';
 }
 
 /**
@@ -147,38 +134,27 @@ export function renderStageFields({ modelId, fields }) {
 export function renderAdvancedSection({ groups, open }) {
   const list = Array.isArray(groups) ? groups : [];
   if (!list.length) return '';
-  return '<details class="aics-advanced" data-advanced="true"' + (open ? ' open' : '') + '>'
-    + '<summary><span>အဆင့်မြင့် ရွေးချယ်မှုများ</span><span>Optional</span></summary>'
-    + '<div class="aics-advanced-body">' + list.map((group) => {
-      const fields = (group.fields || []).map((field) => {
-        const name = escapeHtml(field.name);
-        if (field.type === 'select') {
-          const options = (field.options || []).map((option) => {
-            const value = typeof option === 'string' ? option : option.value;
-            const text = typeof option === 'string' ? option : (option.label || option.value);
-            const selected = String(field.value === undefined ? '' : field.value) === String(value) ? ' selected' : '';
-            return '<option value="' + escapeHtml(value) + '"' + selected + '>' + escapeHtml(text) + '</option>';
-          }).join('');
-          return '<div class="aics-field"><label class="aics-field-label" for="aics-field-' + name + '">'
-            + escapeHtml(field.label) + '</label><select class="aics-select" id="aics-field-' + name
-            + '" data-field="' + name + '">' + options + '</select></div>';
-        }
-        return '<div class="aics-field"><label class="aics-field-label" for="aics-field-' + name + '">'
-          + escapeHtml(field.label) + '</label><input class="aics-input" id="aics-field-' + name
-          + '" data-field="' + name + '" type="text" value="' + escapeHtml(field.value || '') + '"></div>';
-      }).join('');
-      return (group.title ? '<p class="aics-field-label">' + escapeHtml(group.title) + '</p>' : '') + fields;
-    }).join('') + '</div></details>';
+  const content = list.map((group) => {
+    const heading = group.title
+      ? '<p class="aics-field-label">' + escapeHtml(group.title) + '</p>'
+      : '';
+    return heading + renderFieldList(group.fields);
+  }).join('');
+  return renderComponent('accordion', {
+    title: 'အဆင့်မြင့် ရွေးချယ်မှုများ',
+    content,
+    open: !!open,
+  });
 }
 
 /**
  * Sticky (mobile) / inline (desktop) command bar around the stage actions.
  */
 export function renderCommandBar({ canGenerate = true, canApprove = false, approved = false, note = '' } = {}) {
-  return '<div class="aics-command-bar" data-command-bar="true">'
-    + renderModelActions({ canGenerate, canApprove, approved })
-    + (note ? '<p class="aics-command-bar-note">' + escapeHtml(note) + '</p>' : '')
-    + '</div>';
+  return renderComponent('commandBar', {
+    actions: renderModelActions({ canGenerate, canApprove, approved }),
+    note,
+  });
 }
 
 /**
@@ -201,16 +177,5 @@ export function renderModelSelect({ models, activeModel }) {
  * Result pane. artifact: { id, version, hash, state, content }
  */
 export function renderResultPane({ modelId, outputKind, artifact, emptyHint }) {
-  const head = '<div class="aics-result-meta"><span>' + escapeHtml(modelId) + '</span>'
-    + '<span>' + escapeHtml(outputKind || '') + '</span></div>';
-  if (!artifact) {
-    return '<section class="aics-result" data-model="' + escapeHtml(modelId) + '" data-empty="true">'
-      + head + '<div class="aics-empty">' + escapeHtml(emptyHint || 'ဤအဆင့်အတွက် ရလဒ် မရှိသေးပါ။') + '</div></section>';
-  }
-  const meta = '<div class="aics-result-meta"><span>v' + escapeHtml(artifact.version || 1) + '</span>'
-    + '<span>' + escapeHtml(artifact.state || 'generated') + '</span>'
-    + (artifact.hash ? '<span>' + escapeHtml(String(artifact.hash).slice(0, 10)) + '…</span>' : '') + '</div>';
-  return '<section class="aics-result" data-model="' + escapeHtml(modelId) + '" data-empty="false"'
-    + (artifact.id ? ' data-artifact-id="' + escapeHtml(artifact.id) + '"' : '') + '>'
-    + head + meta + '<pre class="aics-result-body">' + escapeHtml(artifact.content || '') + '</pre></section>';
+  return renderComponent('result', { modelId, outputKind, artifact, emptyHint });
 }

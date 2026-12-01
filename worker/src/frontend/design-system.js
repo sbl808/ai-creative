@@ -14,6 +14,7 @@ export const AICS_DESIGN_SYSTEM_CSS = `<style>
   --aics-ds-focus: #818cf8;
   --aics-ds-motion-fast: 120ms;
   --aics-ds-motion-normal: 180ms;
+  --aics-ds-touch-target: 44px;
   /* Semantic aliases used by the existing shared shell and settings UI. */
   --aics-radius-sm: var(--aics-ds-radius-sm);
   --aics-radius-md: var(--aics-ds-radius-md);
@@ -44,10 +45,10 @@ export const AICS_DESIGN_SYSTEM_CSS = `<style>
 button, .btn, [role="button"], .nav-item, .nav-btn, .side-btn {
   transition-duration: var(--aics-ds-motion-fast);
 }
+.aics-app, .aics-app .layout, .aics-app .main, .aics-app .aics-main, .aics-app .aics-work {
+  min-width: 0;
+}
 @media (max-width: 480px) {
-  .aics-app, .aics-app .layout, .aics-app .main, .aics-app .aics-main, .aics-app .aics-work {
-    min-width: 0;
-  }
   .aics-app :where(pre, code) {
     overflow-wrap: anywhere;
   }
@@ -122,7 +123,7 @@ export const AICS_STUDIO_UI_CSS = `<style>
   transition-duration: var(--aics-ds-motion-fast);
 }
 .aics-app .aics-work :is(.btn, .btn-primary, .btn-secondary, .btn-purple, .btn-green, .btn-orange, .btn-sm, .primary, .secondary, .purple, .ghost, .success, .danger) {
-  min-height: 44px;
+  min-height: var(--aics-ds-touch-target);
   max-width: 100%;
   overflow-wrap: anywhere;
 }

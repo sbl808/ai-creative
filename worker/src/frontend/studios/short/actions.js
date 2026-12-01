@@ -275,55 +275,148 @@ function resolveSceneCharacters(idx){
   }
   return names.join(', ');
 }
-function renderFinalResult(){
-  var c=document.getElementById('finalResult');if(!c)return;
-  var html='';
-  if(currentCharacters&&currentCharacters.length){
-    html+='<div class="card"><div class="card-title">&#127934; Characters</div>';
-    for(var i=0;i<currentCharacters.length;i++){
-      (function(idx){
-        var ch=currentCharacters[idx]||{};
-        var prompt=ch.characterPrompt||ch.prompt||'(မရှိပါ)';
-        var img=imgCache['char_'+idx]||ch.referenceImage||'';
-        html+='<div class="final-char-card">';
-        html+='<div class="final-char-head"><span class="final-char-name">&#128100; '+escapeHtml(ch.name||'Character '+(idx+1))+'</span><span class="final-char-id">'+escapeHtml(ch.id||('char_'+String(idx+1).padStart(2,'0')))+'</span></div>';
-        var meta='';
-        if(ch.age)meta+='<div>&#127875; အသက် '+escapeHtml(ch.age)+'</div>';
-        if(ch.role)meta+='<div>&#127917; Role: '+escapeHtml(ch.role)+'</div>';
-        if(ch.description)meta+='<div>&#128221; '+escapeHtml(ch.description)+'</div>';
-        if(meta)html+='<div class="final-char-meta">'+meta+'</div>';
-        html+='<div class="final-char-img" id="charImg_'+idx+'">'+(img?'<img class="aics-pv-img" src="'+img+'">':'<div class="empty-note">ရုပ်ပုံ မရှိသေးပါ</div>')+'</div>';
-        html+='<div class="final-prompt-label">Character Reference Prompt</div>';
-        html+='<div class="final-prompt-text">'+escapeHtml(prompt)+'</div>';
-        html+='<div class="btn-row"><button class="btn-ghost" data-aics-action="copy-char-prompt" data-aics-index="'+idx+'">&#128203; Copy Prompt</button><button class="btn-ghost" data-aics-action="generate-char-image" data-aics-index="'+idx+'">&#127912; Character Image ဖန်တီးရန်</button></div>';
-        html+='</div>';
-      })(i);
-    }
-    html+='</div>';
+function shortPngDataUrl(value){
+  if(typeof value!=='string'||!value)return '';
+  var payload=value;
+  var prefix='data:image/png;base64,';
+  if(value.slice(0,5).toLowerCase()==='data:'){
+    if(value.slice(0,prefix.length).toLowerCase()!==prefix)return '';
+    payload=value.slice(prefix.length);
   }
-  if(currentScenes&&currentScenes.length){
-    html+='<div class="card"><div class="card-title">&#127916; Scenes</div>';
-    for(var j=0;j<currentScenes.length;j++){
-      (function(idx){
-        var s=currentScenes[idx]||{};
-        var num=String(s.number||(idx+1));
-        var title=s.title?(' — '+escapeHtml(s.title)):'';
-        html+='<div class="final-scene-card">';
-        html+='<div class="final-scene-title">&#127916; SCENE '+num+title+'</div>';
-        html+='<div class="final-scene-box"><div class="final-box-label">&#127916; Video Prompt</div><div class="final-prompt-text">'+escapeHtml(s.videoPrompt||'(မရှိပါ)')+'</div><div class="btn-row"><button class="btn-ghost" data-aics-action="copy-video-prompt" data-aics-index="'+idx+'">&#128203; Copy Video Prompt</button></div></div>';
-        html+='<div class="final-scene-box"><div class="final-box-label">&#127757; Environment Reference</div><div class="final-prompt-text">'+escapeHtml(s.environmentPrompt||'(မရှိပါ)')+'</div>';
-        html+='<div class="scene-image-area" id="envImg_'+idx+'">'+(imgCache['env_'+idx]?'<img src="'+imgCache['env_'+idx]+'">':'<button class="btn btn-orange" class="btn btn-orange scene-image-generate-btn" data-aics-action="generate-env-image" data-aics-index="'+idx+'">&#127912; Environment Image ဖန်တီးပါ</button>')+'</div>';
-        html+='<div class="btn-row"><button class="btn-ghost" data-aics-action="copy-env-prompt" data-aics-index="'+idx+'">&#128203; Copy Environment Prompt</button></div></div>';
-        html+='<div class="final-scene-meta"><span>&#128100; Characters: '+escapeHtml(resolveSceneCharacters(idx))+'</span><span>&#9201; '+escapeHtml(durText(s.duration))+'</span></div>';
-        html+='</div>';
-      })(j);
-    }
-    html+='</div>';
+  if(!payload||payload.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(payload))return '';
+  var binary='';
+  try{binary=atob(payload);}catch(error){return '';}
+  if(binary.length<8)return '';
+  var signature=[137,80,78,71,13,10,26,10];
+  for(var i=0;i<signature.length;i++){
+    if(binary.charCodeAt(i)!==signature[i])return '';
   }
-  if(!html)html='<div class="card"><div class="empty-note">ရလဒ် မရှိသေးပါ — Step 04 မှာ Short Video ဖန်တီးပါ</div></div>';
-  c.innerHTML=html;
+  return prefix+payload;
 }
+function shortAppendText(parent,tag,className,value){
+  var node=document.createElement(tag);
+  if(className)node.className=className;
+  node.textContent=value===undefined||value===null?'':String(value);
+  parent.appendChild(node);
+  return node;
+}
+function shortActionButton(label,action,index,className){
+  var button=document.createElement('button');
+  button.type='button';
+  button.className=className||'btn-ghost';
+  button.textContent=label;
+  button.dataset.aicsAction=action;
+  button.dataset.aicsIndex=String(index);
+  return button;
+}
+function shortRenderImage(area,value,imageClass,emptyText,downloadName){
+  if(!area)return false;
+  area.replaceChildren();
+  var src=shortPngDataUrl(value);
+  if(!src){
+    shortAppendText(area,'div','empty-note',emptyText||'ရုပ်ပုံ မရှိသေးပါ');
+    return false;
+  }
+  var image=document.createElement('img');
+  if(imageClass)image.className=imageClass;
+  image.src=src;
+  image.alt='Generated reference image';
+  area.appendChild(image);
+  if(downloadName){
+    var saveRow=shortAppendText(area,'div','scene-image-save','');
+    var link=document.createElement('a');
+    link.className='btn-ghost';
+    link.href=src;
+    link.download=downloadName;
+    link.textContent='💾 Save Image';
+    saveRow.appendChild(link);
+  }
+  return true;
+}
+function shortRenderImageLoading(area,isEnvironment){
+  if(!area)return;
+  area.replaceChildren();
+  var loading=shortAppendText(area,'div',isEnvironment?'scene-image-loading scene-image-loading-env':'scene-image-loading','');
+  shortAppendText(loading,'div','spinner','');
+  shortAppendText(loading,'span','scene-image-loading-text','ရုပ်ပုံ ဖန်တီးနေပါသည်...');
+}
+function shortRenderImageError(area,message,action,index){
+  if(!area)return;
+  area.replaceChildren();
+  shortAppendText(area,'div','scene-image-error',message||'ရုပ်ပုံ ဖန်တီးမှု မအောင်မြင်ပါ။');
+  var retry=shortAppendText(area,'div','scene-image-retry','');
+  retry.appendChild(shortActionButton('↻ ထပ်စမ်းပါ',action,index));
+}
+function renderFinalResult(){
+  var container=document.getElementById('finalResult');
+  if(!container)return;
+  container.replaceChildren();
 
+  if(currentCharacters&&currentCharacters.length){
+    var characterCard=shortAppendText(container,'div','card','');
+    shortAppendText(characterCard,'div','card-title','🎭 Characters');
+    for(var i=0;i<currentCharacters.length;i++){
+      var character=currentCharacters[i]||{};
+      var characterCardItem=shortAppendText(characterCard,'div','final-char-card','');
+      var header=shortAppendText(characterCardItem,'div','final-char-head','');
+      shortAppendText(header,'span','final-char-name','👤 '+(character.name||'Character '+(i+1)));
+      shortAppendText(header,'span','final-char-id',character.id||('char_'+String(i+1).padStart(2,'0')));
+
+      var meta=shortAppendText(characterCardItem,'div','final-char-meta','');
+      if(character.age)shortAppendText(meta,'div','','🎂 အသက် '+character.age);
+      if(character.role)shortAppendText(meta,'div','','🎭 Role: '+character.role);
+      if(character.description)shortAppendText(meta,'div','','📝 '+character.description);
+      if(!meta.childNodes.length)meta.remove();
+
+      var imageArea=shortAppendText(characterCardItem,'div','final-char-img','');
+      imageArea.id='charImg_'+i;
+      shortRenderImage(imageArea,imgCache['char_'+i]||character.referenceImage||'','aics-pv-img','ရုပ်ပုံ မရှိသေးပါ');
+
+      shortAppendText(characterCardItem,'div','final-prompt-label','Character Reference Prompt');
+      shortAppendText(characterCardItem,'div','final-prompt-text',character.characterPrompt||character.prompt||'(မရှိပါ)');
+      var buttons=shortAppendText(characterCardItem,'div','btn-row','');
+      buttons.appendChild(shortActionButton('📋 Copy Prompt','copy-char-prompt',i));
+      buttons.appendChild(shortActionButton('🎨 Character Image ဖန်တီးရန်','generate-char-image',i));
+    }
+  }
+
+  if(currentScenes&&currentScenes.length){
+    var sceneCard=shortAppendText(container,'div','card','');
+    shortAppendText(sceneCard,'div','card-title','🎬 Scenes');
+    for(var j=0;j<currentScenes.length;j++){
+      var scene=currentScenes[j]||{};
+      var sceneItem=shortAppendText(sceneCard,'div','final-scene-card','');
+      shortAppendText(sceneItem,'div','final-scene-title','🎬 SCENE '+String(scene.number||(j+1))+(scene.title?' — '+scene.title:''));
+
+      var videoBox=shortAppendText(sceneItem,'div','final-scene-box','');
+      shortAppendText(videoBox,'div','final-box-label','🎬 Video Prompt');
+      shortAppendText(videoBox,'div','final-prompt-text',scene.videoPrompt||'(မရှိပါ)');
+      var videoButtons=shortAppendText(videoBox,'div','btn-row','');
+      videoButtons.appendChild(shortActionButton('📋 Copy Video Prompt','copy-video-prompt',j));
+
+      var environmentBox=shortAppendText(sceneItem,'div','final-scene-box','');
+      shortAppendText(environmentBox,'div','final-box-label','🌍 Environment Reference');
+      shortAppendText(environmentBox,'div','final-prompt-text',scene.environmentPrompt||'(မရှိပါ)');
+      var environmentArea=shortAppendText(environmentBox,'div','scene-image-area','');
+      environmentArea.id='envImg_'+j;
+      if(!shortRenderImage(environmentArea,imgCache['env_'+j]||'','', 'ရုပ်ပုံ မရှိသေးပါ')){
+        environmentArea.replaceChildren();
+        environmentArea.appendChild(shortActionButton('🎨 Environment Image ဖန်တီးပါ','generate-env-image',j,'btn btn-orange scene-image-generate-btn'));
+      }
+      var environmentButtons=shortAppendText(environmentBox,'div','btn-row','');
+      environmentButtons.appendChild(shortActionButton('📋 Copy Environment Prompt','copy-env-prompt',j));
+
+      var sceneMeta=shortAppendText(sceneItem,'div','final-scene-meta','');
+      shortAppendText(sceneMeta,'span','','👤 Characters: '+resolveSceneCharacters(j));
+      shortAppendText(sceneMeta,'span','','⏱ '+durText(scene.duration));
+    }
+  }
+
+  if(!container.childNodes.length){
+    var emptyCard=shortAppendText(container,'div','card','');
+    shortAppendText(emptyCard,'div','empty-note','ရလဒ် မရှိသေးပါ — Step 04 မှာ Short Video ဖန်တီးပါ');
+  }
+}
 // ===================== Copy / Save / Export (Short-specific) =====================
 function copyShort(){
   var text=document.getElementById('shortResult').value;
@@ -354,35 +447,42 @@ function generateCharImage(idx){
   var prompt=currentCharacters[idx].characterPrompt||currentCharacters[idx].prompt||'';
   if(!prompt){showToastMsg('Prompt မရှိပါ');return;}
   var area=document.getElementById('charImg_'+idx);
-  if(area)area.innerHTML='<div class="scene-image-loading"><div class="spinner"></div><span class="scene-image-loading-text">ရုပ်ပုံ ဖန်တီးနေပါသည်...</span></div>';
+  shortRenderImageLoading(area,false);
   apiCall('/api/studio/short/video-image',{prompt:prompt})
     .then(function(data){
-      if(data.data){
-        var src='data:'+(data.mimeType||'image/png')+';base64,'+data.data;
+      var src=data&&data.mimeType==='image/png'?shortPngDataUrl(data.data):'';
+      if(src){
         imgCache['char_'+idx]=src;
         currentCharacters[idx].referenceImage=src;
-        if(area)area.innerHTML='<img class="aics-pv-img" src="'+src+'"><div class="scene-image-save"><a href="'+src+'" download="short_character_'+(idx+1)+'.png"><button class="btn-ghost">&#128190; Save Image</button></a></div>';
+        shortRenderImage(area,src,'aics-pv-img','ရုပ်ပုံ မရှိသေးပါ','short_character_'+(idx+1)+'.png');
         autoSave();autoSaveImgCache();
-      }else{if(area)area.innerHTML='<div class="empty-note">ရုပ်ပုံ မထွက်ပါ — ထပ်စမ်းပါ</div>';}
+      }else{
+        shortRenderImageError(area,'ပုံအမျိုးအစား သို့မဟုတ် PNG ဒေတာ မမှန်ကန်ပါ။','generate-char-image',idx);
+      }
     })
-    .catch(function(err){if(area)area.innerHTML='<div class="scene-image-error">'+escapeHtml(friendlyMsg(err,'image'))+'</div><div class="scene-image-retry"><button class="btn-ghost" data-aics-action="generate-char-image" data-aics-index="'+idx+'">&#8635; ထပ်စမ်းပါ</button></div>';});
+    .catch(function(err){
+      shortRenderImageError(area,friendlyMsg(err,'image'),'generate-char-image',idx);
+    });
 }
 function generateEnvImage(idx){
   if(!currentScenes[idx]||!currentScenes[idx].environmentPrompt){showToastMsg('Prompt မရှိပါ');return;}
   var area=document.getElementById('envImg_'+idx);
-  if(area)area.innerHTML='<div class="scene-image-loading scene-image-loading-env"><div class="spinner"></div><span class="scene-image-loading-text">ရုပ်ပုံ ဖန်တီးနေပါသည်...</span></div>';
+  shortRenderImageLoading(area,true);
   apiCall('/api/studio/short/video-image',{prompt:currentScenes[idx].environmentPrompt})
     .then(function(data){
-      if(data.data){
-        var src='data:'+(data.mimeType||'image/png')+';base64,'+data.data;
+      var src=data&&data.mimeType==='image/png'?shortPngDataUrl(data.data):'';
+      if(src){
         imgCache['env_'+idx]=src;
-        if(area)area.innerHTML='<img src="'+src+'"><div class="scene-image-save"><a href="'+src+'" download="short_scene_'+(idx+1)+'_env.png"><button class="btn-ghost">&#128190; Save Image</button></a></div>';
+        shortRenderImage(area,src,'','ရုပ်ပုံ မရှိသေးပါ','short_scene_'+(idx+1)+'_env.png');
         autoSave();autoSaveImgCache();
-      }else{if(area)area.innerHTML='<div class="empty-note">ရုပ်ပုံ မထွက်ပါ — ထပ်စမ်းပါ</div>';}
+      }else{
+        shortRenderImageError(area,'ပုံအမျိုးအစား သို့မဟုတ် PNG ဒေတာ မမှန်ကန်ပါ။','generate-env-image',idx);
+      }
     })
-    .catch(function(err){if(area)area.innerHTML='<div class="scene-image-error">'+escapeHtml(friendlyMsg(err,'image'))+'</div><div class="scene-image-retry"><button class="btn-ghost" data-aics-action="generate-env-image" data-aics-index="'+idx+'">&#8635; ထပ်စမ်းပါ</button></div>';});
+    .catch(function(err){
+      shortRenderImageError(area,friendlyMsg(err,'image'),'generate-env-image',idx);
+    });
 }
-
 // ===================== Result Text / Export =====================
 function buildShortResultText(){
   var parts=[];
