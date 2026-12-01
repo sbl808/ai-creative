@@ -68,7 +68,7 @@ function hideError(id){var el=document.getElementById(id);if(el)el.classList.rem
 function showStepError(id,rid,msg){
   var el=document.getElementById(id);
   if(el){
-    var lines=String(msg).split(/\\n|\r?\n/);
+    var lines=String(msg).split(/\\\\n|\\r?\\n/);
     el.replaceChildren();
     for(var i=0;i<lines.length;i++){
       if(i>0)el.appendChild(document.createElement('br'));
