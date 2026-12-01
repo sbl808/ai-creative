@@ -225,6 +225,8 @@ jobs:
         run: node --experimental-default-type=module scripts/short-safe-image-rendering-test.mjs
       - name: Run Shop Studio IndexedDB persistence contract tests
         run: node --experimental-default-type=module scripts/shop-indexeddb-persistence-contract-test.mjs
+      - name: Run Shop Studio safe error rendering contract tests
+        run: node --experimental-default-type=module scripts/shop-safe-error-rendering-test.mjs
 
   wrangler-local-smoke:
     name: Wrangler local runtime smoke test
