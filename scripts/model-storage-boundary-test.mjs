@@ -153,8 +153,11 @@ function clone(value) {
 
 function matchesKey(keyPath, expected, value) {
   if (!expected) return true;
-  const actual = Array.isArray(keyPath) ? keyPath.map((key) => value[key]) : value[keyPath];
-  return JSON.stringify(actual) === JSON.stringify(expected);
+  if (Array.isArray(keyPath)) {
+    return Array.isArray(expected) && keyPath.length === expected.length &&
+      keyPath.every((key, index) => String(value[key]) === String(expected[index]));
+  }
+  return String(value[keyPath]) === String(expected);
 }
 
 function matchesIndex(store, expected, value) {
