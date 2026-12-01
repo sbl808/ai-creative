@@ -163,10 +163,23 @@ document.addEventListener('change', function (event) {
 var STUDIO_ICONS={"STORY":"📖","STORYVIDEO":"🎬","CONTENT":"✍️","CONTENTVIDEO":"🎥","SHORT":"🎬","SHORTVIDEO":"🎬","IMAGE":"🎨","VOICE":"🎙","VOICETRANSCRIBE":"📝","SHOPCONTENT":"🛒","SHOPVIDEO":"🛒"};
 function showToast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(type?' '+type:'');setTimeout(function(){t.className='toast';},2500);}
 // (toggleSidebar / logout / setApiKey / TG-FB link များကို Shared Sidebar Script သို့ ရွှေ့ပြီးပါပြီ — Phase 2)
-function escapeHtml(text){var div=document.createElement('div');div.innerText=text;return div.innerHTML;}
+
 var allItems=[];
 if(!TOKEN){
-  document.querySelector('.main-content').innerHTML='<div  class="u-empty"><h2>🔒 Login လိုအပ်ပါသည်</h2><p  class="u-my-16"><a href="/login"  class="u-underline">Login / Sign Up သို့ သွားရန်</a></p></div>';
+  var loginMain=document.querySelector('.main-content');
+  var loginBox=document.createElement('div');
+  loginBox.className='u-empty';
+  var loginTitle=document.createElement('h2');
+  loginTitle.textContent='🔒 Login လိုအပ်ပါသည်';
+  var loginParagraph=document.createElement('p');
+  loginParagraph.className='u-my-16';
+  var loginLink=document.createElement('a');
+  loginLink.href='/login';
+  loginLink.className='u-underline';
+  loginLink.textContent='Login / Sign Up သို့ သွားရန်';
+  loginParagraph.appendChild(loginLink);
+  loginBox.append(loginTitle,loginParagraph);
+  loginMain.replaceChildren(loginBox);
 }else{
   loadCreations();
 }
@@ -187,7 +200,7 @@ function loadCreations(){
     document.getElementById('toolbar').style.display='flex';
     renderList();
   }).catch(function(){
-    document.getElementById('loadingState').innerHTML='Browser Storage ဖွင့်မရပါ (IndexedDB)';
+    document.getElementById('loadingState').textContent='Browser Storage ဖွင့်မရပါ (IndexedDB)';
   });
 }
 function filteredItems(){
@@ -197,7 +210,7 @@ function filteredItems(){
     if(filter==='FAV' && !c.is_favorite) return false;
     if(filter!=='ALL' && filter!=='FAV' && c.studio!==filter) return false;
     if(q){
-      var hay=(escapeHtml(c.title||'')+' '+escapeHtml((c.ai_output||'').substring(0,600))).toLowerCase();
+      var hay=(String(c.title||'')+' '+String(c.ai_output||'').substring(0,600)).toLowerCase();
       if(hay.indexOf(q)===-1) return false;
     }
     return true;
@@ -209,40 +222,127 @@ function filteredItems(){
   });
   return items;
 }
+function decodeBase64Payload(value,mimeType,allowedMimeType){
+  if(typeof value!=='string'||!value)return null;
+  var payload=value.trim(),resolvedMime=String(mimeType||allowedMimeType).toLowerCase();
+  var dataUrl=payload.match(/^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/i);
+  if(dataUrl){
+    if(dataUrl[1].toLowerCase()!==allowedMimeType)return null;
+    resolvedMime=dataUrl[1].toLowerCase();
+    payload=dataUrl[2];
+  }
+  if(resolvedMime!==allowedMimeType)return null;
+  if(payload.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(payload))return null;
+  return payload;
+}
+function isPngPayload(payload){
+  if(!payload||typeof atob!=='function')return false;
+  try{
+    var bytes=atob(payload);
+    return bytes.length>=8&&bytes.charCodeAt(0)===137&&bytes.charCodeAt(1)===80&&
+      bytes.charCodeAt(2)===78&&bytes.charCodeAt(3)===71&&bytes.charCodeAt(4)===13&&
+      bytes.charCodeAt(5)===10&&bytes.charCodeAt(6)===26&&bytes.charCodeAt(7)===10;
+  }catch(_){return false;}
+}
+function isWavPayload(payload){
+  if(!payload||typeof atob!=='function')return false;
+  try{
+    var bytes=atob(payload);
+    return bytes.length>=12&&bytes.slice(0,4)==='RIFF'&&bytes.slice(8,12)==='WAVE';
+  }catch(_){return false;}
+}
+function appendMedia(card,c){
+  if(!c.media_data)return;
+  var wrapper=document.createElement('div');
+  wrapper.className='creation-media';
+  if(c.media_type==='image'){
+    var payload=decodeBase64Payload(c.media_data,c.media_mime,'image/png');
+    if(!payload||!isPngPayload(payload)){
+      var imageFallback=document.createElement('p');
+      imageFallback.textContent='ဤပုံကို လုံခြုံစွာ ပြသ၍မရပါ။';
+      wrapper.appendChild(imageFallback);
+    }else{
+      var image=document.createElement('img');
+      image.src='data:image/png;base64,'+payload;
+      image.alt=String(c.title||'Image');
+      image.setAttribute('data-creation-action','open-image');
+      wrapper.appendChild(image);
+    }
+  }else if(c.media_type==='audio'){
+    var audioPayload=decodeBase64Payload(c.media_data,c.media_mime,'audio/wav');
+    if(!audioPayload||!isWavPayload(audioPayload)){
+      var audioFallback=document.createElement('p');
+      audioFallback.textContent='ဤအသံဖိုင်ကို လုံခြုံစွာ ဖွင့်၍မရပါ။';
+      wrapper.appendChild(audioFallback);
+    }else{
+      var audio=document.createElement('audio');
+      audio.controls=true;
+      audio.preload='none';
+      audio.src='data:audio/wav;base64,'+audioPayload;
+      wrapper.appendChild(audio);
+    }
+  }else{
+    return;
+  }
+  card.appendChild(wrapper);
+}
+function createActionButton(className,label,action,id){
+  var button=document.createElement('button');
+  button.type='button';
+  button.className=className;
+  button.textContent=label;
+  button.setAttribute('data-creation-action',action);
+  button.setAttribute('data-creation-id',String(id));
+  return button;
+}
 function renderList(){
   var items=filteredItems();
   var container=document.getElementById('creationsList');
   var noMatch=document.getElementById('noMatch');
-  container.innerHTML='';
+  container.replaceChildren();
   document.getElementById('countInfo').textContent='✏️ စုစုပေါင်း '+items.length+' ခု';
   noMatch.style.display=(items.length===0)?'block':'none';
   items.forEach(function(c){
     var icon=STUDIO_ICONS[c.studio]||'📄';
     var dateStr=c.created_at?fmtDate(c.created_at):'';
-    var mediaHtml='';
-    if(c.media_type==='image'&&c.media_data){
-      var uri='data:'+(c.media_mime||'image/png')+';base64,'+c.media_data;
-      mediaHtml='<div class="creation-media"><img src="'+uri+'" alt="'+escapeHtml(c.title||'Image')+'" data-creation-action="open-image"></div>';
-    }else if(c.media_type==='audio'&&c.media_data){
-      var auri='data:'+(c.media_mime||'audio/wav')+';base64,'+c.media_data;
-      mediaHtml='<div class="creation-media"><audio controls preload="none" src="'+auri+'"></audio></div>';
-    }
     var card=document.createElement('div');
     card.className='creation-card';
-    card.innerHTML=
-      '<div class="creation-header"><div>'+
-      '<div class="creation-title">'+icon+' '+escapeHtml(c.title||'(Untitled)')+'</div>'+
-      '<div class="creation-meta">'+c.studio+' • Type '+(c.type||'1')+' • '+dateStr+'</div>'+
-      '</div></div>'+
-      mediaHtml+
-      '<div class="creation-preview" id="preview-'+c.id+'">'+escapeHtml((c.ai_output||'').substring(0,120))+((c.ai_output||'').length>120?'...':'')+'</div>'+
-      '<div class="creation-full" id="full-'+c.id+'">'+escapeHtml(c.ai_output||'')+'</div>'+
-      '<div class="btn-row">'+
-      '<button class="btn btn-fav'+(c.is_favorite?' on':'')+'" data-creation-action="favorite" data-creation-id="'+escapeHtml(c.id)+'">'+(c.is_favorite?'⭐':'☆')+'</button>'+
-      '<button class="btn btn-primary" data-creation-action="toggle-full" data-creation-id="'+escapeHtml(c.id)+'">👁 View Full</button>'+
-      '<button class="btn btn-secondary" data-creation-action="copy" data-creation-id="'+escapeHtml(c.id)+'">📋 Copy</button>'+
-      '<button class="btn btn-danger" data-creation-action="remove" data-creation-id="'+escapeHtml(c.id)+'">🗑 Delete</button>'+
-      '</div>';
+
+    var header=document.createElement('div');
+    header.className='creation-header';
+    var headerContent=document.createElement('div');
+    var title=document.createElement('div');
+    title.className='creation-title';
+    title.textContent=icon+' '+String(c.title||'(Untitled)');
+    var meta=document.createElement('div');
+    meta.className='creation-meta';
+    meta.textContent=String(c.studio||'')+' • Type '+String(c.type||'1')+' • '+dateStr;
+    headerContent.append(title,meta);
+    header.appendChild(headerContent);
+    card.appendChild(header);
+
+    appendMedia(card,c);
+
+    var output=String(c.ai_output||'');
+    var preview=document.createElement('div');
+    preview.className='creation-preview';
+    preview.id='preview-'+String(c.id);
+    preview.textContent=output.substring(0,120)+(output.length>120?'...':'');
+    var full=document.createElement('div');
+    full.className='creation-full';
+    full.id='full-'+String(c.id);
+    full.textContent=output;
+    card.append(preview,full);
+
+    var actions=document.createElement('div');
+    actions.className='btn-row';
+    actions.append(
+      createActionButton('btn btn-fav'+(c.is_favorite?' on':''),c.is_favorite?'⭐':'☆','favorite',c.id),
+      createActionButton('btn btn-primary','👁 View Full','toggle-full',c.id),
+      createActionButton('btn btn-secondary','📋 Copy','copy',c.id),
+      createActionButton('btn btn-danger','🗑 Delete','remove',c.id)
+    );
+    card.appendChild(actions);
     container.appendChild(card);
   });
 }

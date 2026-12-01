@@ -110,6 +110,8 @@ jobs:
         run: node --experimental-default-type=module scripts/indexeddb-backup-export-test.mjs
       - name: Run IndexedDB Backup Import Validation tests
         run: node --experimental-default-type=module scripts/indexeddb-backup-validation-test.mjs
+      - name: Run Creations safe rendering contract tests
+        run: node --experimental-default-type=module scripts/creations-safe-rendering-test.mjs
       - name: Run IndexedDB Backup Safe Restore tests
         run: node --experimental-default-type=module scripts/indexeddb-backup-restore-test.mjs
       - name: Run IndexedDB Browser Persistence tests
