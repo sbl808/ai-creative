@@ -242,6 +242,8 @@ const approvedSecond = await artifacts.approve(second.id);
 assert.equal(approvedSecond.status, 'approved');
 assert.equal(approvedSecond.approvedVersion, 2);
 assert.equal(approvedSecond.approvedHash, secondHash);
+assert.equal(JSON.stringify(approvedSecond.payload), JSON.stringify(secondPayload));
+assert.equal(approvedSecond.contentHash, secondHash);
 
 const beforeLifecycleChanges = await artifacts.get(second.id);
 await artifacts.markStale(second.id);
