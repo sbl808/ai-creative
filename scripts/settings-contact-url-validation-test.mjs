@@ -7,7 +7,7 @@ const helperMatch = source.match(/function safeHttpsContactUrl\(value\)\s*\{[\s\
 
 assert.ok(helperMatch, 'Settings defines the HTTPS contact URL validator');
 
-const safeHttpsContactUrl = vm.runInNewContext('(' + helperMatch[0] + ')');
+const safeHttpsContactUrl = vm.runInNewContext('(' + helperMatch[0] + ')', { URL });
 
 assert.equal(safeHttpsContactUrl('https://example.com/contact'), 'https://example.com/contact');
 assert.equal(safeHttpsContactUrl('  https://t.me/example  '), 'https://t.me/example');
