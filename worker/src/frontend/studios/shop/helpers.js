@@ -67,7 +67,15 @@ function showError(id,msg){var el=document.getElementById(id);if(!el)return;el.t
 function hideError(id){var el=document.getElementById(id);if(el)el.classList.remove('show');}
 function showStepError(id,rid,msg){
   var el=document.getElementById(id);
-  if(el){el.innerHTML=String(msg).replace(/\\n/g,'<br>');el.classList.add('show');}
+  if(el){
+    var lines=String(msg).split(/\\n|\r?\n/);
+    el.replaceChildren();
+    for(var i=0;i<lines.length;i++){
+      if(i>0)el.appendChild(document.createElement('br'));
+      el.appendChild(document.createTextNode(lines[i]));
+    }
+    el.classList.add('show');
+  }
   var r=document.getElementById(rid);
   if(r)r.classList.add('show');
 }
