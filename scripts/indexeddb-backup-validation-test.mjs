@@ -58,6 +58,35 @@ assert.equal(valid.recordCount, 7);
 assert.equal(valid.backup.stores.creations[0].media_data, 'data:image/png;base64,AA==');
 assert.equal(valid.backup.stores.drafts[0].studio, 'short');
 assert.equal(valid.backup.stores.ideas[0].result.title, 'A story idea');
+
+// Legacy Data URL records infer their MIME type; import checks payload shape, not file signatures.
+const validRawImageBackup = JSON.parse(JSON.stringify(validBackup));
+validRawImageBackup.stores.creations[0].media_type = 'image';
+validRawImageBackup.stores.creations[0].media_mime = 'image/png';
+validRawImageBackup.stores.creations[0].media_data = 'AA==';
+assert.equal(validateBackupEnvelope(validRawImageBackup, ownerId).valid, true);
+
+const validWavBackup = JSON.parse(JSON.stringify(validBackup));
+validWavBackup.stores.creations[0].media_data = 'data:audio/wav;base64,AA==';
+assert.equal(validateBackupEnvelope(validWavBackup, ownerId).valid, true);
+
+const invalidCreationMedia = [
+  { media_data: 'data:image/jpeg;base64,AA==' },
+  { media_data: 'data:image/png,AA==' },
+  { media_data: 'data:image/png;base64,@@==' },
+  { media_data: 'AA==', media_type: 'image', media_mime: 'image/jpeg' },
+  { media_data: 'AA==', media_type: 'video', media_mime: 'image/png' },
+  { media_data: 'data:image/png;base64,AA==', media_mime: 'audio/wav' },
+  { media_data: 'AA==', media_type: 'image' }
+];
+for (const mediaFields of invalidCreationMedia) {
+  const invalidBackup = JSON.parse(JSON.stringify(validBackup));
+  invalidBackup.stores.creations[0] = {
+    ...invalidBackup.stores.creations[0],
+    ...mediaFields
+  };
+  expectCode(invalidBackup, 'backup_invalid_record');
+}
 assert.equal(validateBackupText(JSON.stringify(validBackup), ownerId).recordCount, 7);
 
 const currentBackup = JSON.parse(JSON.stringify(validBackup));
