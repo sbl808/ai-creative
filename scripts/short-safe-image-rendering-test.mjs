@@ -32,7 +32,7 @@ for (const [name, block] of [['renderFinalResult', renderer], ['generated image 
   assert.doesNotMatch(block, /\.innerHTML\s*=|insertAdjacentHTML|outerHTML/, name + ' must not parse HTML strings');
 }
 
-assert.match(renderer, /shortPngDataUrl\(value\)/);
+assert.match(safeDomHelpers, /shortPngDataUrl\(value\)/);
 assert.match(renderer, /imgCache\['char_'\+i\]/);
 assert.match(renderer, /imgCache\['env_'\+j\]/);
 assert.match(imageActions, /data\.mimeType==='image\/png'/);
