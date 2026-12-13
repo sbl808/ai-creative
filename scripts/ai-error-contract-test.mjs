@@ -51,7 +51,7 @@ try{
  const chunks=[];
  await assert.rejects(()=>generateText(env,{model:'gemini-3.5-flash-lite',prompt:'x',task:'story.text',onChunk:x=>chunks.push(x)}),e=>e.code==='provider_unavailable'&&e.retryable===false);
  assert.deepEqual(chunks,['first chunk']);assert.equal(calls,1);
- await assert.rejects(()=>generateText({}, {model:'gemini-3.5-flash-lite',prompt:'x',task:'story.text'}),e=>e.code==='missing_api_key');
+ await assert.rejects(()=>generateText({...env,GEMINI_API_KEY:''}, {model:'gemini-3.5-flash-lite',prompt:'x',task:'story.text'}),e=>e.code==='missing_api_key');
  calls=0;signalSeen=false;nextFetch=async()=>{const timeout=new Error('request timed out');timeout.name='TimeoutError';throw timeout;};
  await assert.rejects(()=>generateText(env,{model:'gemini-3.5-flash-lite',prompt:'x',task:'story.text'}),e=>e.code==='request_timeout');assert.equal(calls,1);assert.equal(signalSeen,true);
  console.log('AI error and retry contracts: PASS');
