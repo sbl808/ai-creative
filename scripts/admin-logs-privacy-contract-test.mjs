@@ -9,20 +9,22 @@ const env = { DB: { prepare(sql) { return { bind(...values) { calls.push({ sql, 
 }; } }; } } };
 
 await logAdminAction(env, 'cms_create');
-assert.equal(calls.length, 1);
-assert.match(calls[0].sql, /INSERT INTO admin_logs \(action_code, result_code, created_at\)/);
+assert.equal(calls.length, 2);
+assert.match(calls[0].sql, /INSERT INTO admin_logs \\(action_code, result_code, created_at\\)/);
 assert.deepEqual(calls[0].values, ['cms_create', 'success']);
 assert.doesNotMatch(calls[0].sql, /admin_email|user_id|detail|payload|content/i);
+assert.match(calls[1].sql, /DELETE FROM admin_logs WHERE created_at < datetime\\('now', '-90 days'\\)/);
 
 await logAdminAction(env, 'cms_create', 'arbitrary-payload');
-assert.equal(calls.length, 1, 'unknown result codes must not be persisted');
+assert.equal(calls.length, 2, 'unknown result codes must not be persisted');
 await logAdminAction(env, 'user@example.com');
-assert.equal(calls.length, 1, 'unknown action codes must not be persisted');
+assert.equal(calls.length, 2, 'unknown action codes must not be persisted');
 
 const items = await listAdminLogs(env, 100);
-assert.equal(calls.length, 2);
-assert.match(calls[1].sql, /SELECT action_code, result_code, created_at FROM admin_logs/);
-assert.doesNotMatch(calls[1].sql, /admin_email|user_id|detail|payload|content/i);
+assert.equal(calls.length, 4);
+assert.match(calls[2].sql, /DELETE FROM admin_logs WHERE created_at < datetime\\('now', '-90 days'\\)/);
+assert.match(calls[3].sql, /SELECT action_code, result_code, created_at FROM admin_logs/);
+assert.doesNotMatch(calls[3].sql, /admin_email|user_id|detail|payload|content/i);
 assert.deepEqual(items[0], { action_code: 'cms_create', result_code: 'success', created_at: '2026-11-19 00:00:00' });
 
 const api = readFileSync(new URL('../worker/src/admin/api.js', import.meta.url), 'utf8');
@@ -40,4 +42,5 @@ assert.match(schema, /result_code TEXT NOT NULL/);
 const schemaColumns = schema.split('CREATE TABLE IF NOT EXISTS admin_logs (')[1].split(');')[0];
 assert.doesNotMatch(schemaColumns, /admin_email|user_id|detail|payload|content/i);
 
-console.log('Admin Logs privacy contract: PASS');
+assert.match(api, /isSafeMethod\\(method\\)/, 'Admin API must apply a central safe-method CSRF boundary');
+console.log('Admin Logs privacy and retention contract: PASS');
