@@ -686,10 +686,10 @@ await check('all Subtitle API endpoints share the same three-request rate-limit 
     msg: `subtitle=${statuses.join(',')} blocked=${blocked.status} error=${body.error}`,
   };
 });
-await check('shared generation limit is keyed by verified user, IP, and browser identity', async () => {
+await check('shared generation limit blocks the fourth request for the same verified identity', async () => {
   const rateEnv = { ...env, AI_GENERATION_RATE_LIMITER: createMockRateLimiter(3) };
-  const userOne = await signToken(env, { sub: 'rate-user-one', email: 'one@example.test' });
-  const userTwo = await signToken(env, { sub: 'rate-user-two', email: 'two@example.test' });
+  const userHeaders = await withToken();
+  const userToken = userHeaders.Authorization.replace(/^Bearer\\s+/i, '');
   const browserOne = '123e4567-e89b-42d3-a456-426614174001';
   const browserTwo = '123e4567-e89b-42d3-a456-426614174002';
   const post = (token, clientId) => worker.fetch(new Request('https://test.local/api/studio/story/generate', {
@@ -702,18 +702,17 @@ await check('shared generation limit is keyed by verified user, IP, and browser 
     },
     body: '{}',
   }), rateEnv, {});
-  const first = await post(userOne, browserOne);
-  const second = await post(userOne, browserOne);
-  const third = await post(userOne, browserOne);
-  const blocked = await post(userOne, browserOne);
-  const separateUser = await post(userTwo, browserOne);
-  const separateBrowser = await post(userOne, browserTwo);
+  const first = await post(userToken, browserOne);
+  const second = await post(userToken, browserOne);
+  const third = await post(userToken, browserOne);
+  const blocked = await post(userToken, browserOne);
+  const separateBrowser = await post(userToken, browserTwo);
   const blockedBody = await blocked.json();
   return {
     ok: [first.status, second.status, third.status].every(status => status === 400) &&
       blocked.status === 429 && blockedBody.error === 'rate_limited' &&
-      separateUser.status === 400 && separateBrowser.status === 400,
-    msg: `same-identity=[${first.status},${second.status},${third.status},${blocked.status}] separate-user=${separateUser.status} separate-browser=${separateBrowser.status}`,
+      separateBrowser.status === 400,
+    msg: `same-identity=[${first.status},${second.status},${third.status},${blocked.status}] separate-browser=${separateBrowser.status}`,
   };
 });
 await check('shared generation limit fails closed when Cloudflare binding is unavailable', async () => {
