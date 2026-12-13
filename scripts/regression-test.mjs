@@ -73,6 +73,12 @@ const worker = (await import('../worker/src/index.js?r=' + Date.now())).default;
 class MockD1 {
   constructor(rows = {}) {
     this.rows = { ...rows, users: rows.users || {} };
+    this.aiModels = rows.aiModels || [
+      { id: 'gemini-3.5-flash-lite', name: 'သာမန်', category: 'text', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["text-generation","text-revision","multimodal-input"]', supported_tasks_json: '["story.text","content.text","short.text","image.text","shop.text"]', status: 'active' },
+      { id: 'gemini-3.1-flash-lite-image', name: 'သာမန်', category: 'image', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["image-generation"]', supported_tasks_json: '["story.image","content.image","short.image","image.image","shop.image"]', status: 'active' },
+      { id: 'gemini-2.5-flash-preview-tts', name: 'သာမန်', category: 'voice', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["text-to-speech"]', supported_tasks_json: '["content.voice","voice.voice"]', status: 'active' },
+      { id: 'gemini-3.5-transcribe', name: 'သာမန်', category: 'transcribe', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["audio-transcription","subtitle-generation","text-translation"]', supported_tasks_json: '["content.transcribe","voice.transcribe","subtitle.transcribe"]', status: 'active' },
+    ];
     this.cmsPrompts = rows.cmsPrompts || [];
     this.featureSettings = new Map(); this.studioSettings = new Map();
     this.planCatalog = new Map((rows.planCatalog || [
@@ -100,6 +106,7 @@ class MockD1 {
         return null;
       },
       async all() {
+        if (/FROM ai_models/.test(sql)) return { results: self.aiModels.map(row => ({ ...row })) };
         if (/FROM cms_prompts/.test(sql)) {
           const [studio, plan, type] = this._args || [];
           const results = self.cmsPrompts.filter(row =>
@@ -202,6 +209,7 @@ const withToken = async (extra = {}) => {
     Authorization: 'Bearer ' + t,
     Cookie: 'aics_token=' + encodeURIComponent(t),
     'X-AICS-Client-ID': TEST_BROWSER_CLIENT_ID,
+    'CF-Connecting-IP': '203.0.113.10',
     ...extra,
   };
 };
@@ -209,9 +217,9 @@ const withToken = async (extra = {}) => {
 // ---------------------------------------------------------------- tests
 console.log('— AI model task compatibility —');
 await check('Model dropdown filters by Studio task and category', async () => {
-  const story = await listEnabledModels({}, 'text', 'FREE', 'story.text');
-  const voice = await listEnabledModels({}, 'voice', 'FREE', 'voice.voice');
-  const incompatible = await listEnabledModels({}, 'voice', 'FREE', 'story.text');
+  const story = await listEnabledModels(env, 'text', 'FREE', 'story.text');
+  const voice = await listEnabledModels(env, 'voice', 'FREE', 'voice.voice');
+  const incompatible = await listEnabledModels(env, 'voice', 'FREE', 'story.text');
   return {
     ok: story.length > 0 && story.every(m => m.category === 'text' && m.supported_tasks.includes('story.text')) &&
       voice.length > 0 && voice.every(m => m.supported_tasks.includes('voice.voice')) && incompatible.length === 0,
@@ -219,14 +227,14 @@ await check('Model dropdown filters by Studio task and category', async () => {
   };
 });
 await check('Resolver rejects task-incompatible user choices and defaults', async () => {
-  const valid = await resolveModel({}, 'text', 'FREE', 'gemini-3.5-flash-lite', 'story.text');
-  const invalid = await resolveModel({}, 'voice', 'FREE', 'gemini-2.5-flash-preview-tts', 'story.text');
+  const valid = await resolveModel(env, 'text', 'FREE', 'gemini-3.5-flash-lite', 'story.text');
+  const invalid = await resolveModel(env, 'voice', 'FREE', 'gemini-2.5-flash-preview-tts', 'story.text');
   return { ok: valid === 'gemini-3.5-flash-lite' && invalid === '', msg: `valid=${valid} invalid=${invalid}` };
 });
 await check('AI model metadata resolver exposes provider and enforces active task support', async () => {
-  const model = await getAiModelById({}, 'gemini-3.5-flash-lite');
-  const compatible = await resolveAiModel({}, 'gemini-3.5-flash-lite', 'story.text');
-  const incompatible = await resolveAiModel({}, 'gemini-3.5-flash-lite', 'voice.voice');
+  const model = await getAiModelById(env, 'gemini-3.5-flash-lite');
+  const compatible = await resolveAiModel(env, 'gemini-3.5-flash-lite', 'story.text');
+  const incompatible = await resolveAiModel(env, 'gemini-3.5-flash-lite', 'voice.voice');
   return {
     ok: model?.provider === 'gemini' && compatible?.id === model.id && incompatible === null,
     msg: 'provider=' + model?.provider + ' compatible=' + !!compatible + ' incompatible=' + !!incompatible,
