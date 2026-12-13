@@ -704,15 +704,16 @@ await check('shared generation limit is keyed by verified user, IP, and browser 
   }), rateEnv, {});
   const first = await post(userOne, browserOne);
   const second = await post(userOne, browserOne);
-  const third = await post(userTwo, browserOne);
-  const blocked = await post(userTwo, browserOne);
-  const separateBrowser = await post(userTwo, browserTwo);
+  const third = await post(userOne, browserOne);
+  const blocked = await post(userOne, browserOne);
+  const separateUser = await post(userTwo, browserOne);
+  const separateBrowser = await post(userOne, browserTwo);
   const blockedBody = await blocked.json();
   return {
     ok: [first.status, second.status, third.status].every(status => status === 400) &&
       blocked.status === 429 && blockedBody.error === 'rate_limited' &&
-      separateBrowser.status === 400,
-    msg: `shared-browser=[${first.status},${second.status},${third.status},${blocked.status}] separate-browser=${separateBrowser.status}`,
+      separateUser.status === 400 && separateBrowser.status === 400,
+    msg: `same-identity=[${first.status},${second.status},${third.status},${blocked.status}] separate-user=${separateUser.status} separate-browser=${separateBrowser.status}`,
   };
 });
 await check('shared generation limit fails closed when Cloudflare binding is unavailable', async () => {
