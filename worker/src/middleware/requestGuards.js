@@ -3,7 +3,6 @@ import { deriveRateLimitKey } from './hardening.js';
 
 export const MAX_API_REQUEST_BODY_BYTES = 32 * 1024 * 1024;
 
-
 const SHARED_AI_RATE_LIMIT = 3;
 const SHARED_AI_RATE_WINDOW_SECONDS = 60;
 const BROWSER_CLIENT_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -34,16 +33,11 @@ export async function enforceSharedAiRateLimit(request, env, path, deps) {
   }
 
   try {
-    // RATE_LIMIT_V2 binds the key to the verified user + client IP so a forged
-    // browser id alone cannot obtain a fresh bucket. Default off = current behavior.
-    const rateLimitV2 = String((env && env.RATE_LIMIT_V2) || '').toLowerCase() === 'on';
-    const key = rateLimitV2
-      ? await deriveRateLimitKey(env, {
-        clientId,
-        sub: payload.sub,
-        ip: request.headers.get('CF-Connecting-IP') || '',
-      })
-      : clientId;
+    const key = await deriveRateLimitKey(env, {
+      clientId,
+      sub: payload.sub,
+      ip: request.headers.get('CF-Connecting-IP') || '',
+    });
     const decision = await limiter.limit({ key });
     if (!decision || !decision.success) {
       return deps.json({
