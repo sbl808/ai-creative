@@ -67,9 +67,8 @@ const boundaryDb = {
     return {
       bind(...values) {
         return { all: async () => ({ results: boundaryRows
-          .filter((row) => row.action_code === values[0])
           .sort((a, b) => b.id - a.id)
-          .slice(0, values[1]) }) };
+          .slice(0, values[0]) }) };
       },
       run: async () => {
         assert.equal(sql, "DELETE FROM admin_logs WHERE created_at < datetime('now', '-90 days')");
