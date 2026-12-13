@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import {generateText} from '../worker/src/core/ai/aiService.js';
 import {getAIErrorHttpStatus,mapProviderHttpError,normalizeAIError} from '../worker/src/core/ai/errors.js';
-const originalFetch=globalThis.fetch,originalSetTimeout=globalThis.setTimeout,env={GEMINI_API_KEY:'mock-secret-key'};
+const originalFetch=globalThis.fetch,originalSetTimeout=globalThis.setTimeout;
+const env={
+ GEMINI_API_KEY:'mock-secret-key',
+ DB:{prepare(){return {all:async()=>({results:[{
+  id:'gemini-3.5-flash-lite',name:'Test',category:'text',plan_access:'FREE',
+  capabilities_json:'["text-generation"]',supported_tasks_json:'["story.text"]',
+  enabled:1,is_default:1,provider:'gemini',status:'active'
+ }]})};}}
+};
 const response=(status,body,headers={})=>new Response(typeof body==='string'?body:JSON.stringify(body),{status,headers:{'Content-Type':'application/json',...headers}});
 const errBody=(message,status)=>({error:{message,status}});
 let calls=0,nextFetch,signalSeen=false;
