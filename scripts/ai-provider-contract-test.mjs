@@ -15,7 +15,7 @@ globalThis.fetch=async(url,options={})=>{
  return jsonResponse({candidates:[{content:{parts:[{text:'contract response'}]}}]});
 };
 try{
- const env={GEMINI_API_KEY:'environment-test-key'};
+ const env={...makeDb(base),GEMINI_API_KEY:'environment-test-key'};
  assert.deepEqual(listAIProviders(),['gemini']);assert.equal(typeof getAIProvider('gemini').generateText,'function');
  assert.equal(await generateText(env,{model:'gemini-3.5-flash-lite',prompt:'test',apiKey:'user-test-key',task:'story.text'}),'contract response');
  assert.equal(requests.at(-1).options.headers['x-goog-api-key'],'user-test-key');
