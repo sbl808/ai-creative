@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { logAdminAction, listAdminLogs } from '../worker/src/core/adminLogs.js';
 
 const calls = [];
-const env = { DB: { batch: async (statements) => ({ success: true }), prepare(sql) { return { bind(...values) { calls.push({ sql, values }); return {
+const env = { DB: { batch: async (statements) => ({ success: true }), prepare(sql) { const call = { sql, values: [] }; calls.push(call); return { bind(...values) { call.values = values; return {
   run: async () => ({ success: true }),
   all: async () => ({ results: [{ action_code: 'cms_create', result_code: 'success', created_at: '2026-11-19 00:00:00' }] }),
 }; } }; } } };
