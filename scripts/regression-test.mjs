@@ -689,7 +689,7 @@ await check('all Subtitle API endpoints share the same three-request rate-limit 
 await check('shared generation limit blocks the fourth request for the same verified identity', async () => {
   const rateEnv = { ...env, AI_GENERATION_RATE_LIMITER: createMockRateLimiter(3) };
   const userHeaders = await withToken();
-  const userToken = userHeaders.Authorization.replace(/^Bearer\\s+/i, '');
+  const userToken = userHeaders.Authorization.slice(7);
   const browserOne = '123e4567-e89b-42d3-a456-426614174001';
   const browserTwo = '123e4567-e89b-42d3-a456-426614174002';
   const post = (token, clientId) => worker.fetch(new Request('https://test.local/api/studio/story/generate', {
