@@ -77,7 +77,7 @@ class MockD1 {
       { id: 'gemini-3.5-flash-lite', name: 'သာမန်', category: 'text', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["text-generation","text-revision","multimodal-input"]', supported_tasks_json: '["story.text","content.text","short.text","image.text","shop.text"]', status: 'active' },
       { id: 'gemini-3.1-flash-lite-image', name: 'သာမန်', category: 'image', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["image-generation"]', supported_tasks_json: '["story.image","content.image","short.image","image.image","shop.image"]', status: 'active' },
       { id: 'gemini-2.5-flash-preview-tts', name: 'သာမန်', category: 'voice', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["text-to-speech"]', supported_tasks_json: '["content.voice","voice.voice"]', status: 'active' },
-      { id: 'gemini-3.5-transcribe', name: 'သာမန်', category: 'transcribe', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["audio-transcription","subtitle-generation","text-translation"]', supported_tasks_json: '["content.transcribe","voice.transcribe"]', status: 'active' },
+      { id: 'gemini-3.5-transcribe', name: 'သာမန်', category: 'transcribe', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '["audio-transcription","subtitle-generation","text-translation"]', supported_tasks_json: '["content.transcribe","voice.transcribe","subtitle.transcribe"]', status: 'active' },
     ];
     this.cmsPrompts = rows.cmsPrompts || [];
     this.featureSettings = new Map(); this.studioSettings = new Map();
