@@ -7,7 +7,7 @@ globalThis.fetch = async (url, options = {}) => {
   const body = JSON.parse(options.body || '{}');
   requests.push({ url: String(url), body });
   return new Response(JSON.stringify({
-    candidates: [{ content: { parts: [{ text: 'A completed story.\n\n```json\n{"storyId":"story-test"}\n```' }] } }],
+    candidates: [{ content: { parts: [{ text: 'A completed story.\\n\\n```json\\n{"storyId":"story-test"}\\n```' }] } }],
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
 
@@ -27,8 +27,19 @@ function makeEnv({ brain = [], legacy = null } = {}) {
             if (sql.includes('SELECT core, memory, knowledge, workflow, template, prompt')) {
               return { results: legacy ? [legacy] : [] };
             }
-            if (sql.includes('SELECT id, name, category, enabled, is_default, plan_access')) {
-              return { results: [] };
+            if (sql.includes('FROM ai_models')) {
+              return { results: [{
+                id: 'gemini-3.5-flash-lite',
+                name: 'Test',
+                category: 'text',
+                enabled: 1,
+                is_default: 1,
+                plan_access: 'FREE',
+                provider: 'gemini',
+                capabilities_json: '["text-generation","text-revision","multimodal-input"]',
+                supported_tasks_json: '["story.text"]',
+                status: 'active',
+              }] };
             }
             return { results: [] };
           },
