@@ -686,7 +686,7 @@ await check('all Subtitle API endpoints share the same three-request rate-limit 
     msg: `subtitle=${statuses.join(',')} blocked=${blocked.status} error=${body.error}`,
   };
 });
-await check('shared generation limit is keyed by browser client ID, not account', async () => {
+await check('shared generation limit is keyed by verified user, IP, and browser identity', async () => {
   const rateEnv = { ...env, AI_GENERATION_RATE_LIMITER: createMockRateLimiter(3) };
   const userOne = await signToken(env, { sub: 'rate-user-one', email: 'one@example.test' });
   const userTwo = await signToken(env, { sub: 'rate-user-two', email: 'two@example.test' });
@@ -697,6 +697,7 @@ await check('shared generation limit is keyed by browser client ID, not account'
     headers: {
       Authorization: 'Bearer ' + token,
       'X-AICS-Client-ID': clientId,
+      'CF-Connecting-IP': '203.0.113.10',
       'Content-Type': 'application/json',
     },
     body: '{}',
