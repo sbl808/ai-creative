@@ -10,7 +10,7 @@ function check(name, fn) {
 }
 
 async function main() {
-  await check('rate key is deterministic for identical inputs', async () => {
+  await check('rate key is deterministic for identical signed inputs', async () => {
     const env = { SESSION_SIGNING_KEY: 'test-secret' };
     const a = await deriveRateLimitKey(env, { clientId: 'c1', sub: 'u1', ip: '1.1.1.1' });
     const b = await deriveRateLimitKey(env, { clientId: 'c1', sub: 'u1', ip: '1.1.1.1' });
@@ -25,9 +25,27 @@ async function main() {
     assert.notEqual(a, b);
   });
 
-  await check('rate key falls back to composite without secret', async () => {
-    const key = await deriveRateLimitKey({}, { clientId: 'c1', sub: 'u1', ip: '1.1.1.1' });
-    assert.equal(key, 'rl_c1|u1|1.1.1.1');
+  await check('rate key changes when user or browser changes', async () => {
+    const env = { SESSION_SIGNING_KEY: 'test-secret' };
+    const a = await deriveRateLimitKey(env, { clientId: 'c1', sub: 'u1', ip: '1.1.1.1' });
+    const b = await deriveRateLimitKey(env, { clientId: 'c1', sub: 'u2', ip: '1.1.1.1' });
+    const c = await deriveRateLimitKey(env, { clientId: 'c2', sub: 'u1', ip: '1.1.1.1' });
+    assert.notEqual(a, b);
+    assert.notEqual(a, c);
+  });
+
+  await check('rate key refuses missing signing secret', async () => {
+    await assert.rejects(
+      deriveRateLimitKey({}, { clientId: 'c1', sub: 'u1', ip: '1.1.1.1' }),
+      /rate_limit_secret_missing/,
+    );
+  });
+
+  await check('rate key refuses incomplete identity', async () => {
+    await assert.rejects(
+      deriveRateLimitKey({ SESSION_SIGNING_KEY: 'test-secret' }, { clientId: 'c1', sub: 'u1' }),
+      /rate_limit_identity_missing/,
+    );
   });
 
   await check('same-origin POST passes', () => {

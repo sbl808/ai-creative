@@ -1,22 +1,27 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { enforceSharedAiRateLimit, isAiGenerationRoute } from '../worker/src/middleware/requestGuards.js';
+import { deriveRateLimitKey } from '../worker/src/middleware/hardening.js';
 import { buildCors } from '../worker/src/middleware/cors.js';
 
 const CLIENT_ID = '123e4567-e89b-42d3-a456-426614174000';
+const CLIENT_IP = '203.0.113.10';
+const USER_ID = 'account-987';
+const SECRET = 'test-session-signing-secret';
 const PATH = '/api/studio/voice/tts';
 
-function makeRequest(path = PATH, clientId = CLIENT_ID, token = 'test-token') {
+function makeRequest(path = PATH, clientId = CLIENT_ID, token = 'test-token', ip = CLIENT_IP) {
   const headers = {};
   if (clientId) headers['X-AICS-Client-ID'] = clientId;
   if (token) headers.Authorization = 'Bearer ' + token;
+  if (ip) headers['CF-Connecting-IP'] = ip;
   return new Request('https://studio.test' + path, { method: 'POST', headers });
 }
 
 function makeDeps(overrides = {}) {
   return {
     cookieToken: () => '',
-    verifyTokenSafe: async () => ({ sub: 'account-987' }),
+    verifyTokenSafe: async () => ({ sub: USER_ID }),
     json(data, status = 200, headers = {}) {
       return new Response(JSON.stringify(data), {
         status,
@@ -40,22 +45,36 @@ assert.match(sharedUiSource, /streamHeaders\['X-AICS-Client-ID'\]/);
 assert.equal(isAiGenerationRoute(PATH, 'GET'), false);
 assert.equal(isAiGenerationRoute('/api/users/me', 'POST'), false);
 
-// Ideas page wrapper: every /api/ideas call carries the browser id.
 const formsSource = await readFile('worker/src/frontend/ideas/forms.js', 'utf8');
 assert.match(formsSource, /headers\['X-AICS-Client-ID'\] = window\.aicsRateLimitClientId\(\)/);
 assert.match(formsSource, /path\.indexOf\('\/api\/ideas\/'\) !== 0/);
 
-// The limiter key must be the browser-generated ID, never the account subject.
+// The limiter key is HMAC-bound to verified user, Cloudflare IP and browser ID.
 {
   const calls = [];
   const env = {
+    SESSION_SIGNING_KEY: SECRET,
     AI_GENERATION_RATE_LIMITER: {
       limit: async (args) => { calls.push(args); return { success: true }; },
     },
   };
   const response = await enforceSharedAiRateLimit(makeRequest(), env, PATH, makeDeps());
   assert.equal(response, null);
-  assert.deepEqual(calls, [{ key: CLIENT_ID }]);
+  const expected = await deriveRateLimitKey(env, { clientId: CLIENT_ID, sub: USER_ID, ip: CLIENT_IP });
+  assert.deepEqual(calls, [{ key: expected }]);
+  assert.match(calls[0].key, /^rl_[0-9a-f]{32}$/);
+}
+
+// Changing any identity component changes the signed key.
+{
+  const env = { SESSION_SIGNING_KEY: SECRET };
+  const base = await deriveRateLimitKey(env, { clientId: CLIENT_ID, sub: USER_ID, ip: CLIENT_IP });
+  const otherUser = await deriveRateLimitKey(env, { clientId: CLIENT_ID, sub: 'other-user', ip: CLIENT_IP });
+  const otherIp = await deriveRateLimitKey(env, { clientId: CLIENT_ID, sub: USER_ID, ip: '203.0.113.11' });
+  const otherClient = await deriveRateLimitKey(env, { clientId: '223e4567-e89b-42d3-a456-426614174000', sub: USER_ID, ip: CLIENT_IP });
+  assert.notEqual(base, otherUser);
+  assert.notEqual(base, otherIp);
+  assert.notEqual(base, otherClient);
 }
 
 // Missing or malformed browser IDs are rejected before calling the limiter.
@@ -63,7 +82,7 @@ for (const invalidId of ['', 'not-a-uuid']) {
   const calls = [];
   const response = await enforceSharedAiRateLimit(
     makeRequest(PATH, invalidId),
-    { AI_GENERATION_RATE_LIMITER: { limit: async () => { calls.push(true); return { success: true }; } } },
+    { SESSION_SIGNING_KEY: SECRET, AI_GENERATION_RATE_LIMITER: { limit: async () => { calls.push(true); return { success: true }; } } },
     PATH,
     makeDeps(),
   );
@@ -72,13 +91,27 @@ for (const invalidId of ['', 'not-a-uuid']) {
   assert.equal(calls.length, 0);
 }
 
-// Missing binding and provider failures fail closed without exposing details.
+// Missing binding, signing secret, or Cloudflare IP fails closed.
 {
-  const missing = await enforceSharedAiRateLimit(makeRequest(), {}, PATH, makeDeps());
-  assert.equal(missing.status, 503);
-  assert.equal((await missing.json()).error, 'rate_limit_unavailable');
+  const missingBinding = await enforceSharedAiRateLimit(makeRequest(), { SESSION_SIGNING_KEY: SECRET }, PATH, makeDeps());
+  assert.equal(missingBinding.status, 503);
+  assert.equal((await missingBinding.json()).error, 'rate_limit_unavailable');
+
+  const noSecret = await enforceSharedAiRateLimit(makeRequest(), {
+    AI_GENERATION_RATE_LIMITER: { limit: async () => ({ success: true }) },
+  }, PATH, makeDeps());
+  assert.equal(noSecret.status, 503);
+  assert.equal((await noSecret.json()).error, 'rate_limit_unavailable');
+
+  const noIp = await enforceSharedAiRateLimit(makeRequest(PATH, CLIENT_ID, 'test-token', ''), {
+    SESSION_SIGNING_KEY: SECRET,
+    AI_GENERATION_RATE_LIMITER: { limit: async () => ({ success: true }) },
+  }, PATH, makeDeps());
+  assert.equal(noIp.status, 503);
+  assert.equal((await noIp.json()).error, 'rate_limit_unavailable');
 
   const broken = await enforceSharedAiRateLimit(makeRequest(), {
+    SESSION_SIGNING_KEY: SECRET,
     AI_GENERATION_RATE_LIMITER: { limit: async () => { throw new Error('private provider detail'); } },
   }, PATH, makeDeps());
   assert.equal(broken.status, 503);
@@ -88,6 +121,7 @@ for (const invalidId of ['', 'not-a-uuid']) {
 // A denied request includes the selected retry interval.
 {
   const denied = await enforceSharedAiRateLimit(makeRequest(), {
+    SESSION_SIGNING_KEY: SECRET,
     AI_GENERATION_RATE_LIMITER: { limit: async () => ({ success: false }) },
   }, PATH, makeDeps());
   assert.equal(denied.status, 429);

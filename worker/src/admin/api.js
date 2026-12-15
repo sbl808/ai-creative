@@ -13,6 +13,7 @@ import { handleTaskCatalogAdminApi } from './task-catalog-api.js';
 import { handleTaskInstructionsAdminApi } from './task-instructions-api.js';
 import { handleTaskReviewAdminApi } from './task-review-api.js';
 import { isSameOriginMutation, taskApiJson } from './task-api-utils.js';
+import { isSafeMethod } from '../middleware/csrf.js';
 
 function cmsRepositoryErrorStatus(error) {
   const code = String(error && error.message || error);
@@ -65,11 +66,13 @@ export async function adminApi(request, path, env, verifyToken) {
     return json({ error: 'forbidden', detail: 'admin only' }, 403);
   }
 
+  // Central CSRF boundary for every cookie-authenticated Admin mutation.
+  // Bearer-token clients are not ambient-cookie authenticated and retain normal auth behavior.
+  if (authenticatedByCookie && !isSafeMethod(method) && !isSameOriginMutation(request)) {
+    return json({ error: 'csrf_origin_check_failed' }, 403);
+  }
+
   if (isTaskInstructions) {
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(method) &&
-        authenticatedByCookie && !isSameOriginMutation(request)) {
-      return taskApiJson({ error: 'csrf_origin_check_failed' }, 403);
-    }
     const reviewResponse = await handleTaskReviewAdminApi(request, path, env, user);
     if (reviewResponse) return reviewResponse;
     const instructionResponse = await handleTaskInstructionsAdminApi(request, path, env, user);

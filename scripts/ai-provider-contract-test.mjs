@@ -4,7 +4,7 @@ import {callGeminiText,validateMultimodalInputs} from '../worker/src/core/ai.js'
 import {getAIProvider,listAIProviders} from '../worker/src/core/ai/providerRegistry.js';
 const originalFetch=globalThis.fetch,originalSetTimeout=globalThis.setTimeout,requests=[];
 const jsonResponse=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json',...headers}});
-const makeDb=row=>({DB:{prepare(){return {all:async()=>({results:[row]})};}}});
+const makeDb=row=>({DB:{prepare(){return {all:async()=>({results:Array.isArray(row)?row:[row]})};}}});
 const base={id:'gemini-3.5-flash-lite',name:'Test',category:'text',plan_access:'FREE',capabilities_json:'["text-generation","text-revision","multimodal-input"]',supported_tasks_json:'["story.text"]',enabled:1,is_default:1,provider:'gemini',status:'active'};
 globalThis.setTimeout=(callback,delay)=>{if(delay!==60000)callback();return 0;};
 globalThis.fetch=async(url,options={})=>{
@@ -15,7 +15,11 @@ globalThis.fetch=async(url,options={})=>{
  return jsonResponse({candidates:[{content:{parts:[{text:'contract response'}]}}]});
 };
 try{
- const env={GEMINI_API_KEY:'environment-test-key'};
+ const env={...makeDb([
+  base,
+  {...base,id:'gemini-3.1-flash-lite-image',category:'image',capabilities_json:'["image-generation"]',supported_tasks_json:'["story.image"]'},
+  {...base,id:'gemini-2.5-flash-preview-tts',category:'voice',capabilities_json:'["text-to-speech"]',supported_tasks_json:'["voice.voice"]'},
+ ]),GEMINI_API_KEY:'environment-test-key'};
  assert.deepEqual(listAIProviders(),['gemini']);assert.equal(typeof getAIProvider('gemini').generateText,'function');
  assert.equal(await generateText(env,{model:'gemini-3.5-flash-lite',prompt:'test',apiKey:'user-test-key',task:'story.text'}),'contract response');
  assert.equal(requests.at(-1).options.headers['x-goog-api-key'],'user-test-key');

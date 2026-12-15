@@ -1,6 +1,5 @@
 import {
-  AI_MODEL_REGISTRY, AI_TASKS_BY_CATEGORY, AI_CAPABILITIES_BY_CATEGORY,
-  MODEL_CATEGORIES,
+  AI_TASKS_BY_CATEGORY, AI_CAPABILITIES_BY_CATEGORY, MODEL_CATEGORIES,
 } from '../config/models.js';
 
 function parseArray(value, fallback) {
@@ -24,29 +23,40 @@ function normalizeModel(model) {
   };
 }
 
+/**
+ * D1 is the authoritative model configuration store.
+ * Never repopulate Registry defaults after a configured database read fails
+ * or returns no rows: doing so could re-enable a model an admin disabled/deleted.
+ * The platform migration seeds the initial Registry models.
+ */
 export async function getAiModels(env) {
-  const map = {};
-  for (const model of AI_MODEL_REGISTRY) map[model.id] = normalizeModel(model);
-  if (env?.DB) {
-    let results = null;
+  if (!env?.DB) throw new Error('ai_models_unavailable');
+
+  let results;
+  try {
+    ({ results } = await env.DB.prepare(
+      'SELECT id, name, category, enabled, is_default, plan_access, provider, capabilities_json, supported_tasks_json, status FROM ai_models'
+    ).all());
+  } catch (error) {
+    const message = String(error?.message || error);
+    if (!/no such column|has no column named/i.test(message)) {
+      throw new Error('ai_models_unavailable');
+    }
+    // Compatibility with the earlier platform schema. A failed fallback is
+    // still an unavailable configuration, never permission to use code defaults.
     try {
       ({ results } = await env.DB.prepare(
-        'SELECT id, name, category, enabled, is_default, plan_access, provider, capabilities_json, supported_tasks_json, status FROM ai_models'
+        'SELECT id, name, category, enabled, is_default, plan_access FROM ai_models'
       ).all());
     } catch (_) {
-      try {
-        ({ results } = await env.DB.prepare(
-          'SELECT id, name, category, enabled, is_default, plan_access FROM ai_models'
-        ).all());
-      } catch (_) { results = null; }
-    }
-    for (const row of results || []) {
-      if (!row?.id) continue;
-      const model = normalizeModel({ ...row, name: String(row.name || '').trim() || row.id });
-      map[model.id] = model;
+      throw new Error('ai_models_unavailable');
     }
   }
-  return Object.values(map);
+
+  if (!Array.isArray(results)) throw new Error('ai_models_unavailable');
+  return results
+    .filter((row) => row && row.id)
+    .map((row) => normalizeModel({ ...row, name: String(row.name || '').trim() || row.id }));
 }
 
 export async function listEnabledModels(env, category, plan, task) {
@@ -67,11 +77,7 @@ export async function resolveModel(env, category, plan, userChoice, task) {
     if (selected) return selected.id;
   }
   const preferred = candidates.find((model) => model.is_default) || candidates[0];
-  if (preferred) return preferred.id;
-  const fallback = AI_MODEL_REGISTRY.find((model) =>
-    model.category === category && (!task || model.supported_tasks.includes(task))
-  );
-  return fallback ? fallback.id : '';
+  return preferred ? preferred.id : '';
 }
 
 export async function setAiModel(env, data) {
@@ -140,6 +146,7 @@ export async function getAiModelById(env, modelId) {
   const models = await getAiModels(env);
   return models.find(model => model.id === id) || null;
 }
+
 export async function resolveAiModel(env, modelId, task) {
   const model = await getAiModelById(env, modelId);
   if (!model || !model.enabled || model.status !== 'active') return null;

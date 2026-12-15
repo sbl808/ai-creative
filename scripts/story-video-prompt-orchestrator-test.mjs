@@ -62,7 +62,7 @@ function makeEnv({ rows = brainRows, legacy = null } = {}) {
             if (sql.includes('FROM cms_prompts')) {
               return { results: legacy ? [legacy] : [] };
             }
-            if (sql.includes('FROM ai_models')) return { results: [] };
+            if (sql.includes('FROM ai_models')) return { results: [{ id: 'gemini-3.5-flash-lite', name: 'Test', category: 'text', enabled: 1, is_default: 1, plan_access: 'FREE', provider: 'gemini', capabilities_json: '[\"text-generation\"]', supported_tasks_json: '[\"story.text\"]', status: 'active' }] };
             return { results: [] };
           },
         };

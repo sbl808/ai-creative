@@ -1,25 +1,20 @@
 // ============================================================
-// AI CREATIVE STUDIO — Feature Settings Service (Phase 5 — Rule 15)
-// ------------------------------------------------------------
-// Free/Pro Feature ထိန်းချုပ်မှုကို Code မှာ hard-code မလုပ်ဘဲ
-// Registry (config/features.js) + Database (feature_settings) ဖြင့် ပြုလုပ်သည်။
-// Admin Panel မှ ပြောင်းလဲနိုင်သည် — User App Logic ကို မပြောင်းရပါ။
+// AI CREATIVE STUDIO — Feature Settings Service
+// Registry defaults + D1 overrides. Admin list reads all overrides in one query.
 // ============================================================
 
 import { FEATURE_REGISTRY } from '../config/features.js';
 
-// Registry Default + DB Override ပေါင်းစည်း၍ တစ်ခုချင်း ပြန်ပေးသည်
 async function getFeatureSetting(env, featureId) {
   const def = FEATURE_REGISTRY[featureId];
   if (!def) return null;
   const base = { enabled: true, access: def.access, limit_value: 0 };
-  // A missing/unavailable database must not silently re-enable an Admin-disabled feature.
   if (!env || !env.DB) return { ...base, enabled: false, unavailable: true };
   try {
-    const row = await env.DB.prepare('SELECT enabled, access, limit_value FROM feature_settings WHERE feature_id=?').bind(featureId).first();
+    const row = await env.DB.prepare(
+      'SELECT enabled, access, limit_value FROM feature_settings WHERE feature_id=?'
+    ).bind(featureId).first();
     if (!row) {
-      // An entirely empty table is a fresh installation; retain registry defaults.
-      // Once any setting has been persisted, a missing row must fail closed.
       const existing = await env.DB.prepare('SELECT feature_id FROM feature_settings LIMIT 1').all();
       if ((existing.results || []).length > 0) return { ...base, enabled: false, missing: true };
       return base;
@@ -29,22 +24,54 @@ async function getFeatureSetting(env, featureId) {
       access: (row.access === 'PRO' || row.access === 'FREE') ? row.access : def.access,
       limit_value: Number(row.limit_value) > 0 ? Number(row.limit_value) : 0,
     };
-  } catch (e) { return { ...base, enabled: false, unavailable: true }; }
-}
-
-// Feature အားလုံး၏ လက်ရှိ အနေအထား Map (Admin Panel + UI များအတွက်)
-async function getFeatureSettings(env) {
-  const out = {};
-  for (const id of Object.keys(FEATURE_REGISTRY)) {
-    out[id] = await getFeatureSetting(env, id);
+  } catch (_) {
+    return { ...base, enabled: false, unavailable: true };
   }
-  return out;
 }
 
-// Server-side Feature Check — မူလ Source ၏ Logic နှင့် အတိအကျ တူညီသည်
-//   access 'FREE' + Free User + type ≠ '1'  → pro_type (Pro-only type)
-//   access 'PRO'  + User Plan ≠ PRO         → pro_only
-//   disabled                                → disabled
+// Admin Feature list: read the complete override set once, then merge with the
+// registry. An empty table is a fresh install; a partially populated table
+// fails closed for missing rows, matching getFeatureSetting().
+async function getFeatureSettings(env) {
+  const ids = Object.keys(FEATURE_REGISTRY);
+  const out = {};
+  if (!env || !env.DB) {
+    for (const id of ids) {
+      out[id] = { enabled: false, access: FEATURE_REGISTRY[id].access, limit_value: 0, unavailable: true };
+    }
+    return out;
+  }
+  try {
+    const result = await env.DB.prepare(
+      'SELECT feature_id, enabled, access, limit_value FROM feature_settings'
+    ).all();
+    const rows = result && Array.isArray(result.results) ? result.results : [];
+    const byId = new Map(rows.map((row) => [row.feature_id, row]));
+    const hasPersistedSettings = rows.length > 0;
+    for (const id of ids) {
+      const def = FEATURE_REGISTRY[id];
+      const row = byId.get(id);
+      if (!row) {
+        out[id] = hasPersistedSettings
+          ? { enabled: false, access: def.access, limit_value: 0, missing: true }
+          : { enabled: true, access: def.access, limit_value: 0 };
+        continue;
+      }
+      out[id] = {
+        enabled: row.enabled !== 0,
+        access: (row.access === 'PRO' || row.access === 'FREE') ? row.access : def.access,
+        limit_value: Number(row.limit_value) > 0 ? Number(row.limit_value) : 0,
+      };
+    }
+    return out;
+  } catch (_) {
+    for (const id of ids) {
+      out[id] = { enabled: false, access: FEATURE_REGISTRY[id].access, limit_value: 0, unavailable: true };
+    }
+    return out;
+  }
+}
+
 async function checkFeature(env, featureId, userPlan, reqType) {
   const f = await getFeatureSetting(env, featureId);
   if (!f) return { ok: false, reason: 'unknown_feature' };
@@ -57,7 +84,6 @@ async function checkFeature(env, featureId, userPlan, reqType) {
   return { ok: true };
 }
 
-// Admin မှ Feature ပြောင်းလဲခြင်း (Upsert) — Registry တွင်မရှိသော ID ကို ငြင်းသည်
 async function setFeatureSetting(env, featureId, data) {
   const def = FEATURE_REGISTRY[featureId];
   if (!def) throw new Error('unknown_feature');

@@ -25,17 +25,19 @@ async function hmacHex(secret, message) {
 }
 
 /**
- * Derive a server-bound rate-limit key from browser id + verified user + client IP.
- * The browser-supplied header alone is spoofable, so it is never the final key
- * when a signing secret is available.
+ * Derive a server-bound rate-limit key from verified user + client IP + browser id.
+ * Missing identity fields or signing secrets are errors; raw fallback keys are unsafe.
  */
 export async function deriveRateLimitKey(env, { clientId = '', sub = '', ip = '' } = {}) {
   const browserId = String(clientId || '').trim();
   const userId = String(sub || '').trim();
   const clientIp = String(ip || '').trim();
   const secret = String((env && (env.RATE_LIMIT_SALT || env.SESSION_SIGNING_KEY)) || '').trim();
-  const material = [browserId, userId, clientIp].join('|');
-  if (!secret) return 'rl_' + material;
+
+  if (!browserId || !userId || !clientIp) throw new Error('rate_limit_identity_missing');
+  if (!secret) throw new Error('rate_limit_secret_missing');
+
+  const material = [userId, clientIp, browserId].join('|');
   const digest = await hmacHex(secret, material);
   return 'rl_' + digest.slice(0, 32);
 }
