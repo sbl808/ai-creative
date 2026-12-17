@@ -6,7 +6,7 @@ import {
   cascadeTargets, stageStateBrowserScript,
 } from '../worker/src/frontend/models/stage-state.js';
 import { stageUiScript } from '../worker/src/frontend/models/stage-ui.js';
-import { getStagePage } from '../worker/src/frontend/studioPages.js';
+import { getStagePage, getWorkspacePage } from '../worker/src/frontend/studioPages.js';
 import { modelsStorageScript } from '../worker/src/frontend/storage/models.js';
 
 const failures = [];
@@ -66,6 +66,17 @@ async function main() {
     assert.deepEqual(states, { M1: 'generated', M2: 'stale', M3: 'approved' });
   });
 
+  await check('active Workspace UI exposes M1/M2 while preserving legacy M3 state', () => {
+    assert.match(stageUiScript(), /function modelIds\(\) \{ return \['M1', 'M2'\]; \}/);
+    assert.match(stageUiScript(), /M3 remains readable in legacy storage/);
+    assert.deepEqual(resolveStageStates([rec('M3', 1, 'approved')]), { M1: 'empty', M2: 'empty', M3: 'approved' });
+  });
+  await check('Independent Plan Area is separate from M1/M2 stage panels', async () => {
+    const html = await getWorkspacePage('story', 'plan');
+    assert.match(html, /Independent Plan Area/);
+    assert.match(html, /Video Plan/);
+    assert.doesNotMatch(html, /data-action="generate"/);
+  });
   await check('browser receives the same serialized resolver functions', () => {
     const script = stageStateBrowserScript();
     assert.match(script, /window\.AICS_STAGE_STATE/);

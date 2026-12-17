@@ -4,6 +4,7 @@
 // still fall through to the Studio 404, and disabled stages are not served.
 import assert from 'node:assert/strict';
 import app from '../worker/src/index.js';
+import { getWorkspacePage, resolveLegacyWorkspaceArea } from '../worker/src/frontend/studioPages.js';
 
 const failures = [];
 async function check(name, fn) {
@@ -16,8 +17,34 @@ async function get(path) {
 }
 
 async function main() {
+  await check('legacy M1/M2/M3 routes map into Workspace areas', () => {
+    assert.equal(resolveLegacyWorkspaceArea('m1'), 'm1');
+    assert.equal(resolveLegacyWorkspaceArea('m2'), 'm2');
+    assert.equal(resolveLegacyWorkspaceArea('m3'), 'plan');
+    assert.equal(resolveLegacyWorkspaceArea('m9'), null);
+  });
+  await check('Workspace M1 and M2 share the canonical workspace route', async () => {
+    const m1 = await getWorkspacePage('story', 'm1');
+    const m2 = await getWorkspacePage('story', 'm2');
+    assert.match(m1, /data-stage="M1"/);
+    assert.match(m2, /data-stage="M2"/);
+    assert.match(m1, /workspace\?area=m2/);
+    assert.match(m2, /workspace\?area=plan/);
+  });
+  await check('Independent Plan Area uses the fixed Studio Plan Type', async () => {
+    const plan = await getWorkspacePage('story', 'plan');
+    assert.match(plan, /Independent Plan Area/);
+    assert.match(plan, /Video Plan/);
+    assert.match(plan, /workspace\?area=m2/);
+  });
   await check('stage path is recognised and session-guarded', async () => {
     const response = await get('/app/story/m1');
+    assert.equal(response.status, 302);
+    assert.match(response.headers.get('Location') || '', /\/login$/);
+  });
+
+  await check('Workspace route is session-guarded', async () => {
+    const response = await get('/app/story/workspace?area=m1');
     assert.equal(response.status, 302);
     assert.match(response.headers.get('Location') || '', /\/login$/);
   });

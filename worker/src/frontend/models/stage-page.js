@@ -93,16 +93,13 @@ export function renderStagePage({
     + '<div><h1 class="aics-stage-title">' + escapeHtml(cfg.title || (modelId + ' · ' + (model ? model.label : 'Stage'))) + '</h1>'
     + '<p class="aics-stage-sub">' + escapeHtml(cfg.subtitle || (studioName || studioId) + ' · Universal Model ' + modelId.replace('M', '')) + '</p></div>'
     + (models ? renderModelSelect({ models, activeModel: modelId }) : '')
-    + renderWorkflowNav({ models: models || [], activeModel: modelId, states: st })
+    + renderWorkflowNav({ models: models || [], activeModel: modelId, states: st, workspaceBase: routes.workspace || ('/app/' + studioId + '/workspace') })
     + '<section class="aics-model-section">'
     + '<div data-ui-role="lock">' + renderStageLock({ modelId, upstreamLabel: cfg.upstreamLabel || 'M1', stale: st[modelId] === 'stale' }) + '</div>'
     + '<div data-ui-role="input">' + renderConditionalFields(cfg.fields) + '</div>'
     + renderAdvanced(cfg.advanced)
     + '<div data-ui-role="result">' + renderResultPane({ modelId, outputKind: model ? model.outputKind : '', artifact: cfg.artifact, emptyHint: cfg.emptyHint }) + '</div>'
     + renderDynamicStatus()
-    + (planList.length
-      ? '<div class="aics-stage-plans" data-ui-role="plans">' + planList.map((plan) => '<div' + conditionAttributes(plan.when) + '>' + renderPlanSection(plan) + '</div>').join('') + '</div>'
-      : '')
     + '<div data-ui-role="commandBar">' + renderCommandBar({
       canGenerate: cfg.canGenerate === undefined ? true : cfg.canGenerate,
       canApprove: !!cfg.canApprove,
@@ -112,8 +109,8 @@ export function renderStagePage({
     + '</section></div>';
 
   const navScript = '<script>(function(){var s=document.querySelector("[data-model-select]");'
-    + 'if(!s)return;s.addEventListener("change",function(){if(s.value)location.href="/app/'
-    + String(studioId).replace(/"/g, '') + '/"+s.value.toLowerCase();});})();</script>';
+    + 'if(!s)return;s.addEventListener("change",function(){if(s.value)location.href="'
+    + String(routes.workspace || ('/app/' + studioId + '/workspace')).replace(/"/g, '') + '?area="+s.value.toLowerCase();});})();</script>';
 
   return '<!DOCTYPE html>\n<html lang="my">\n<head>\n<meta charset="UTF-8">\n'
     + '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
@@ -128,4 +125,34 @@ export function renderStagePage({
     + '<main class="main aics-main">' + body + '</main></div></div>\n'
     + '<script>' + storageErrorsScript() + databaseScript() + storageOwnerScript() + draftsRepositoryScript() + studioDraftsAdapterScript() + modelsStorageScript() + modelClientScript() + planClientScript() + String(handlerScript || '') + stageUiScript() + stageRestoreScript() + '</script>\n'
     + navScript + '\n</body>\n</html>';
+}
+
+
+/** Independent Plan Area shell. Plan execution is owned by the Plan Engine task. */
+export function renderPlanAreaPage({ studioId, studioName, planType, planLabel, workspaceBase }) {
+  const base = workspaceBase || ('/app/' + studioId + '/workspace');
+  const models = [{ modelId: 'M1', label: 'Model 1' }, { modelId: 'M2', label: 'Model 2' }];
+  const body = '<div class="aics-stage-wrap">'
+    + '<a class="aics-stage-back" href="/app">&larr; Workspace</a>'
+    + '<div><h1 class="aics-stage-title">Independent Plan Area</h1>'
+    + '<p class="aics-stage-sub">' + escapeHtml(studioName || studioId) + ' · Model 1 / Model 2 မှ သီးခြား Plan Workflow</p></div>'
+    + renderWorkflowNav({ models, activeModel: 'PLAN', states: {}, workspaceBase: base })
+    + '<section class="aics-model-section">'
+    + '<div class="aics-model-lock"><div><strong>' + escapeHtml(planLabel || planType || 'Plan') + '</strong><br>'
+    + 'ဤ Studio အတွက် သတ်မှတ်ထားသော Plan Type ဖြစ်သည်။ Plan အသစ်ဖန်တီးရန် Model 2 ရလဒ်ကို အတည်ပြုပြီးမှ ဆက်လုပ်နိုင်မည်။</div></div>'
+    + '<p class="aics-stage-sub">Plan ဖန်တီးခြင်း၊ Step 1 / Step 2 နှင့် Approval လုပ်ဆောင်ချက်များကို Independent Plan Engine အဆင့်တွင် ချိတ်ဆက်မည်။</p>'
+    + '<a class="aics-stage-back" href="' + escapeHtml(base + '?area=m2') + '">Model 2 သို့ သွားရန်</a>'
+    + '</section></div>';
+  return '<!DOCTYPE html>\n<html lang="my">\n<head>\n<meta charset="UTF-8">\n'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
+    + '<title>Independent Plan Area — AI Creative Studio</title>\n'
+    + '<style>' + MODEL_SHELL_CSS + STAGE_PAGE_CSS
+    + 'body{margin:0;font-family:"Noto Sans Myanmar","Roboto","Segoe UI",Arial,sans-serif;background:var(--aics-bg,#0b1020);color:var(--aics-text,#edf2fa);font-size:14px;line-height:1.6}'
+    + '</style>\n</head>\n'
+    + '<body data-studio="' + escapeHtml(studioId) + '" data-stage="PLAN">'
+    + '<div class="aics-app"><header class="header aics-header"><div class="aics-brand"><span class="aics-title">'
+    + escapeHtml(studioName || studioId) + '</span></div></header>'
+    + '<div class="layout">' + renderSidebar(studioId, { variant: 'studio' })
+    + '<main class="main aics-main">' + body + '</main></div></div>\n'
+    + '</body>\n</html>';
 }

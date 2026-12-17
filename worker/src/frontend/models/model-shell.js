@@ -8,7 +8,7 @@ export const MODEL_SHELL_CSS = String.raw`
 .aics-model-header p{margin:0;font-size:12.5px;line-height:1.5;color:#94a3b8}
 .aics-model-nav{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .aics-model-nav::-webkit-scrollbar{display:none}
-.aics-model-tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px;min-height:44px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.55);color:#cbd5e1;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.aics-model-tab{text-decoration:none;flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px;min-height:44px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.55);color:#cbd5e1;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
 .aics-model-tab[data-state="approved"]{border-color:rgba(52,211,153,.55);color:#6ee7b7}
 .aics-model-tab[data-state="stale"]{border-color:rgba(251,191,36,.55);color:#fcd34d}
 .aics-model-tab[data-active="true"]{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.55);color:#e0f2fe}
@@ -67,20 +67,27 @@ export function renderModelHeader({ title, subtitle }) {
 /**
  * states: { M1: 'empty'|'generated'|'approved'|'stale', ... }
  */
-export function renderWorkflowNav({ models, activeModel, states }) {
+export function renderWorkflowNav({ models, activeModel, states, workspaceBase }) {
   const stateMap = states || {};
-  return '<nav class="aics-model-nav" aria-label="Model workflow">'
-    + models.map((model) => {
+  const base = String(workspaceBase || '').replace(/\/+$/, '');
+  return '<nav class="aics-model-nav" aria-label="Workspace navigation">'
+    + (models || []).map((model) => {
       const state = stateMap[model.modelId] || 'empty';
       const active = model.modelId === activeModel ? 'true' : 'false';
-      return '<button type="button" class="aics-model-tab" data-model="' + escapeHtml(model.modelId)
-        + '" data-state="' + escapeHtml(state) + '" data-active="' + active + '">'
+      const area = String(model.modelId || '').toLowerCase();
+      return '<a class="aics-model-tab" href="' + escapeHtml(base + '?area=' + area)
+        + '" data-model="' + escapeHtml(model.modelId) + '" data-state="' + escapeHtml(state)
+        + '" data-active="' + active + '"' + (active === 'true' ? ' aria-current="page"' : '') + '>'
         + escapeHtml(model.modelId + ' · ' + model.label)
         + renderComponent('status', { state })
-        + '</button>';
+        + '</a>';
     }).join('')
+    + '<a class="aics-model-tab" href="' + escapeHtml(base + '?area=plan') + '"'
+    + ' data-workspace-area="plan" data-active="' + (activeModel === 'PLAN' ? 'true' : 'false') + '"'
+    + (activeModel === 'PLAN' ? ' aria-current="page"' : '') + '>Plan Area</a>'
     + '</nav>';
 }
+
 
 /** Model 2/3 must never expose a fresh main input. */
 export function renderStageLock({ modelId, upstreamLabel, stale }) {

@@ -9,7 +9,7 @@
 // API contract unchanged: same routes, same HTML output, same responses.
 import { getStudio } from '../config/studios.js';
 import { getStudioModels } from '../models/registry.js';
-import { renderStagePage } from './models/stage-page.js';
+import { renderStagePage, renderPlanAreaPage } from './models/stage-page.js';
 
 export const STUDIO_LOADERS = {
   story: () => import('./studios/story/page.js'),
@@ -76,7 +76,9 @@ export async function getStagePage(slug, stage) {
   if (STAGE_KEYS.indexOf(stageKey) === -1) return null;
 
   const models = getStudioModels(slug);
-  const model = (models || []).find((entry) => entry.modelId === stageKey.toUpperCase());
+  // Active Workspace exposes M1/M2 only; legacy M3 artifacts remain stored.
+  const workspaceModels = (models || []).filter((entry) => entry.modelId === 'M1' || entry.modelId === 'M2');
+  const model = workspaceModels.find((entry) => entry.modelId === stageKey.toUpperCase());
   if (!model || model.enabled !== true) return null;
 
   const loader = STAGE_CONFIG_LOADERS[slug];
@@ -97,10 +99,46 @@ export async function getStagePage(slug, stage) {
     studioId: slug,
     studioName: studio.name,
     stage: stageKey,
-    models,
+    models: workspaceModels,
     config,
     states: {},
-    stageRoutes: { home: studio.route },
+    stageRoutes: { home: '/app', workspace: '/app/' + slug + '/workspace' },
     handlerScript,
   });
+}
+
+
+// ---- Shared Workspace (T-01) ---------------------------------------------
+const WORKSPACE_PLAN_TYPES = Object.freeze({
+  story: 'video', content: 'video', short: 'video', shop: 'video',
+  image: 'image', voice: 'voice', subtitle: 'subtitle',
+});
+const WORKSPACE_PLAN_LABELS = Object.freeze({
+  video: 'Video Plan', image: 'Image Plan', voice: 'Voice Plan', subtitle: 'Subtitle Plan',
+});
+
+/** Map old stage URLs to the canonical Workspace area. */
+export function resolveLegacyWorkspaceArea(stage) {
+  const key = String(stage || '').toLowerCase();
+  if (key === 'm1' || key === 'm2') return key;
+  if (key === 'm3') return 'plan';
+  return null;
+}
+
+/** Render the canonical Workspace route with M1, M2, and Independent Plan Area. */
+export async function getWorkspacePage(slug, area) {
+  const studio = getStudio(slug);
+  if (!studio) return null;
+  const requested = String(area || '').toLowerCase();
+  const activeArea = ['m1', 'm2', 'plan'].indexOf(requested) >= 0 ? requested : 'm1';
+  if (activeArea === 'plan') {
+    const planType = WORKSPACE_PLAN_TYPES[slug];
+    if (!planType) return null;
+    return renderPlanAreaPage({
+      studioId: slug, studioName: studio.name, planType,
+      planLabel: WORKSPACE_PLAN_LABELS[planType],
+      workspaceBase: '/app/' + slug + '/workspace',
+    });
+  }
+  return getStagePage(slug, activeArea);
 }

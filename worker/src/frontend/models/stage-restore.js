@@ -1,4 +1,4 @@
-// R1.5 — resume a Studio inside the new M1 → M2 → M3 flow.
+// R1.5 — resume a Studio inside the Shared Workspace M1 → M2 flow.
 // --------------------------------------------------------------
 // The legacy single pages persist a per-Studio draft in IndexedDB
 // (`AICS_STUDIO_DRAFTS`). When a user now lands on the Studio's M1 stage, the

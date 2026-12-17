@@ -42,7 +42,7 @@ import { getStudio } from './catalog/studios/index.js';
 import { APP_HTML } from './frontend/index.js';
 // V2 — Lazy Loading (rule 10): Studio page code ကို ထို Studio ဖွင့်မှသာ Load လုပ်သည်
 // (v1 က Studio 6 ခုလုံး၏ HTML ကို Worker boot တွင် အကုန် အဆင်သင့် လုပ်ထားသည်)
-import { getStudioPage, getStagePage } from './frontend/studioPages.js';
+import { getStudioPage, getWorkspacePage, resolveLegacyWorkspaceArea } from './frontend/studioPages.js';
 import { CREATIONS_HTML } from './frontend/creations.js';
 import { HISTORY_HTML } from './frontend/history.js';
 import { IDEAS_HTML } from './frontend/ideas.js';
@@ -333,34 +333,45 @@ export default {
         if (g) return new Response(null, { status: 302, headers: { Location: g.redirect, ...(g.clear ? { 'Set-Cookie': clearSessionCookie() } : {}) } });
         return htmlPage(APP_HTML);
       }
-      // ===== Stage Pages (Phase B T4 — /app/<studio>/(m1|m2|m3)) =====
-      // Resolution order matters: a stage path must NOT fall into the Studio
-      // slug matcher below (there the last segment would read as a slug).
-      //   unknown studio / unknown stage → fall through → 404 STUDIO_NOT_FOUND
-      //   known but switched-off stage  → fall through → 404 (no guessing)
-      //   studio disabled by Admin      → friendly disabled page
+      // ===== Shared Workspace + legacy Model route compatibility =====
+      // /app/<studio>/workspace is canonical. Legacy M1/M2 URLs open their
+      // matching area; legacy M3 opens Independent Plan Area. M3 data remains.
       if (path.startsWith('/app/')) {
-        const stageMatch = path.replace(/\/+$/, '').match(/^\/app\/([a-z0-9-]+)\/(m1|m2|m3)$/);
-        if (stageMatch) {
-          let stageHtml = null;
-          try {
-            stageHtml = await getStagePage(stageMatch[1], stageMatch[2]);
-          } catch (e) {
+        const legacyStageMatch = path.replace(/\/+$/, '').match(/^\/app\/([a-z0-9-]+)\/(m1|m2|m3)$/);
+        if (legacyStageMatch) {
+          const legacyArea = resolveLegacyWorkspaceArea(legacyStageMatch[2]);
+          let legacyWorkspace = null;
+          try { if (legacyArea) legacyWorkspace = await getWorkspacePage(legacyStageMatch[1], legacyArea); }
+          catch (e) {
             const errId = Math.random().toString(36).slice(2, 10);
-            try {
-              console.error('[AICS] stage page load failed ' + errId);
-            } catch (_) {}
-            return new Response('STAGE_PAGE_LOAD_FAILED', {
-              status: 500,
-              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            });
+            try { console.error('[AICS] workspace page load failed ' + errId); } catch (_) {}
+            return new Response('WORKSPACE_PAGE_LOAD_FAILED', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
           }
-          if (stageHtml) {
+          if (legacyWorkspace) {
             const g = await appSessionGuard(request, env, url.origin);
             if (g) return new Response(null, { status: 302, headers: { Location: g.redirect, ...(g.clear ? { 'Set-Cookie': clearSessionCookie() } : {}) } });
-            const enabled = await isStudioEnabled(env, stageMatch[1]);
-            if (!enabled) return htmlPage(studioDisabledPage(stageMatch[1]));
-            return htmlPage(stageHtml);
+            const enabled = await isStudioEnabled(env, legacyStageMatch[1]);
+            if (!enabled) return htmlPage(studioDisabledPage(legacyStageMatch[1]));
+            return new Response(null, { status: 302, headers: { Location: url.origin + '/app/' + legacyStageMatch[1] + '/workspace?area=' + legacyArea } });
+          }
+        }
+      }
+      if (path.startsWith('/app/')) {
+        const workspaceMatch = path.replace(/\/+$/, '').match(/^\/app\/([a-z0-9-]+)\/workspace$/);
+        if (workspaceMatch) {
+          let workspaceHtml = null;
+          try { workspaceHtml = await getWorkspacePage(workspaceMatch[1], url.searchParams.get('area')); }
+          catch (e) {
+            const errId = Math.random().toString(36).slice(2, 10);
+            try { console.error('[AICS] workspace page load failed ' + errId); } catch (_) {}
+            return new Response('WORKSPACE_PAGE_LOAD_FAILED', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+          }
+          if (workspaceHtml) {
+            const g = await appSessionGuard(request, env, url.origin);
+            if (g) return new Response(null, { status: 302, headers: { Location: g.redirect, ...(g.clear ? { 'Set-Cookie': clearSessionCookie() } : {}) } });
+            const enabled = await isStudioEnabled(env, workspaceMatch[1]);
+            if (!enabled) return htmlPage(studioDisabledPage(workspaceMatch[1]));
+            return htmlPage(workspaceHtml);
           }
         }
       }
