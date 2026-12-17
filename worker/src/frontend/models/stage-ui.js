@@ -27,7 +27,8 @@ export function stageUiScript() {
   var states = {};
   var runtimeStates = {};
 
-  function modelIds() { return ['M1', 'M2', 'M3']; }
+  // M3 remains readable in legacy storage but is not an active Workspace stage.
+  function modelIds() { return ['M1', 'M2']; }
 
   function collect() {
     var fields = {};
@@ -47,7 +48,6 @@ export function stageUiScript() {
 
   function upstreamApproved() {
     if (stage === 'M2') return !!approvedOf('M1');
-    if (stage === 'M3') return !!approvedOf('M2');
     return true;
   }
   function apply() {
@@ -89,7 +89,6 @@ export function stageUiScript() {
 
   function upstreamRecord() {
     if (stage === 'M2') return approvedOf('M1');
-    if (stage === 'M3') return approvedOf('M2');
     return null;
   }
 

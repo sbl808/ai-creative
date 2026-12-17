@@ -7,7 +7,7 @@ import { buildShortStageInput, stageHandlerScript as shortScript } from '../work
 import { buildShopStageInput, stageHandlerScript as shopScript } from '../worker/src/frontend/studios/shop/stage-handler.js';
 import { buildImageStageInput, stageHandlerScript as imageScript } from '../worker/src/frontend/studios/image/stage-handler.js';
 import { buildVoiceStageInput, stageHandlerScript as voiceScript } from '../worker/src/frontend/studios/voice/stage-handler.js';
-import { STAGE_HANDLER_LOADERS, getStagePage } from '../worker/src/frontend/studioPages.js';
+import { STAGE_HANDLER_LOADERS, getStagePage, getWorkspacePage } from '../worker/src/frontend/studioPages.js';
 import { getStudioOutputKind } from '../worker/src/models/registry.js';
 
 const failures = [];
@@ -115,11 +115,19 @@ check('M1 validation and approved-upstream gates are consistent', () => {
   }
 });
 
-await checkAsync('all rolled-out M3 pages include their own handler script', async () => {
+await checkAsync('active M1/M2 pages include their own handler script and each Studio has an independent Plan Area', async () => {
   for (const studioId of Object.keys(studios)) {
-    const page = await getStagePage(studioId, 'm3');
-    assert.ok(page, studioId + ' M3 page missing');
-    assert.ok(page.includes("window.AICS_STAGE_HANDLERS['" + studioId + "']"), studioId + ' browser handler missing');
+    for (const stage of ['m1', 'm2']) {
+      const page = await getStagePage(studioId, stage);
+      assert.ok(page, studioId + ' ' + stage.toUpperCase() + ' page missing');
+      assert.ok(page.includes("window.AICS_STAGE_HANDLERS['" + studioId + "']"), studioId + ' ' + stage.toUpperCase() + ' browser handler missing');
+    }
+
+    assert.equal(await getStagePage(studioId, 'm3'), null, studioId + ' legacy M3 page should not be active');
+
+    const plan = await getWorkspacePage(studioId, 'plan');
+    assert.ok(plan, studioId + ' independent Plan Area missing');
+    assert.ok(plan.includes('Independent Plan Area'), studioId + ' independent Plan Area title missing');
   }
 });
 
