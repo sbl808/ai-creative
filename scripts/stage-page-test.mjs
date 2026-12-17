@@ -5,7 +5,7 @@ import {
   renderModelSelect, renderResultPane, renderStageLock,
 } from '../worker/src/frontend/models/model-shell.js';
 import { getStudioModels } from '../worker/src/models/registry.js';
-import { getStagePage } from '../worker/src/frontend/studioPages.js';
+import { getStagePage, getWorkspacePage } from '../worker/src/frontend/studioPages.js';
 import { normalizeStageConfig } from '../worker/src/frontend/models/stage-schema.js';
 
 const failures = [];
@@ -153,7 +153,7 @@ async function main() {
     assert.equal(await getStagePage('story', ''), null);
   });
 
-  await check('story stage config drives M1 M2 M3', async () => {
+  await check('story Workspace renders M1 and M2 with an independent Video Plan area', async () => {
     const m1 = await getStagePage('story', 'm1');
     assert.match(m1, /data-field="idea"/);
     assert.match(m1, /data-field="storyType"/);
@@ -164,25 +164,28 @@ async function main() {
     assert.match(m2, /data-field="tone"/);
     assert.match(m2, /data-field="length"/);
     assert.match(m2, /data-output-kind="story_script"/);
-    const m3 = await getStagePage('story', 'm3');
-    assert.match(m3, /data-field="style"/);
-    assert.match(m3, /data-field="workflow"/);
-    assert.match(m3, /data-plan="image"[^>]*data-attach="M3"/);
-    assert.match(m3, /data-plan="voice"/);
-    assert.match(m3, /data-plan="subtitle"/);
+
+    assert.equal(await getStagePage('story', 'm3'), null);
+    const plan = await getWorkspacePage('story', 'plan');
+    assert.match(plan, /Independent Plan Area/);
+    assert.match(plan, /Video Plan/);
+    assert.match(plan, /Model 1 \/ Model 2/);
   });
 
-  await check('all rolled-out studios render M1 M2 M3 without a leaked input', async () => {
+  await check('rolled-out studios expose M1/M2 Workspace stages and a separate Plan Area', async () => {
     const studios = ['story', 'content', 'short', 'shop', 'image', 'voice'];
     for (const studio of studios) {
       const m1 = await getStagePage(studio, 'm1');
       assert.ok(m1, studio + ' m1 page missing');
       assert.match(m1, /data-field=/, studio + ' m1 has no field');
-      for (const stage of ['m2', 'm3']) {
-        const page = await getStagePage(studio, stage);
-        assert.ok(page, studio + ' ' + stage + ' page missing');
-        assert.match(page, /aics-model-lock/, studio + ' ' + stage + ' gate missing');
-      }
+      const m2 = await getStagePage(studio, 'm2');
+      assert.ok(m2, studio + ' m2 page missing');
+      assert.match(m2, /aics-model-lock/, studio + ' m2 gate missing');
+      assert.equal(await getStagePage(studio, 'm3'), null, studio + ' legacy m3 page should not be active');
+
+      const plan = await getWorkspacePage(studio, 'plan');
+      assert.ok(plan, studio + ' independent Plan Area missing');
+      assert.match(plan, /Independent Plan Area/, studio + ' Plan Area title missing');
     }
   });
 
