@@ -118,7 +118,10 @@ export function describeModelContract() {
     legacyStages: LEGACY_MODEL_STAGE_KEYS,
     studios: Object.keys(STUDIO_MODEL_REGISTRY).map((studioId) => ({
       studioId,
-      models: getStudioModels(studioId),
+      // Keep the historical `models` collection shape for API consumers.
+      // `activeModels` is authoritative for generation; M3 is explicitly legacy.
+      models: [...getStudioModels(studioId), ...getStudioLegacyModels(studioId)],
+      activeModels: getStudioModels(studioId),
       legacyModels: getStudioLegacyModels(studioId),
     })),
   };
