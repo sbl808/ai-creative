@@ -35,14 +35,14 @@ async function main() {
     assert.ok(result.details.includes('upstream_required'));
   });
 
-  await check('M1 to M3 skips a stage', () => {
+  await check('M1 to legacy M3 handoff is rejected', () => {
     const result = validateHandoffRequest({
       studioId: 'story', fromModel: 'M1', toModel: 'M3',
       artifact: { version: 1, contentHash: 'a'.repeat(64), payload: {} },
       upstream: { artifactId: 'a', version: 1, contentHash: 'b'.repeat(64) },
     });
     assert.equal(result.ok, false);
-    assert.ok(result.details.includes('invalid_stage_transition'));
+    assert.ok(result.details.includes('legacy_to_model_not_allowed'));
   });
 
   await check('M2 to legacy M3 handoff is rejected', () => {
@@ -133,10 +133,11 @@ async function main() {
     assert.deepEqual(contract.stages, ['M1', 'M2']);
     assert.deepEqual(contract.legacyStages, ['M3']);
     for (const studio of contract.studios) {
-      assert.equal(studio.models.length, 2);
-      assert.equal(studio.models[0].mainInput, true);
-      assert.equal(studio.models[1].mainInput, false);
-      assert.equal(studio.models[1].upstreamModel, 'M1');
+      assert.equal(studio.models.length, 3);
+      assert.equal(studio.activeModels.length, 2);
+      assert.equal(studio.activeModels[0].mainInput, true);
+      assert.equal(studio.activeModels[1].mainInput, false);
+      assert.equal(studio.activeModels[1].upstreamModel, 'M1');
       assert.equal(studio.legacyModels.length, 1);
       assert.equal(studio.legacyModels[0].modelId, 'M3');
       assert.equal(studio.legacyModels[0].enabled, false);
