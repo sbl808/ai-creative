@@ -148,17 +148,6 @@ async function main() {
     assert.equal(getStudioModels('nope'), null);
   });
 
-    const contract = describeModelContract();
-    assert.equal(contract.studios.length, 7);
-    for (const studio of contract.studios) {
-      assert.equal(studio.models.length, 3);
-      assert.equal(studio.models[0].mainInput, true);
-      assert.equal(studio.models[1].mainInput, false);
-      assert.equal(studio.models[2].mainInput, false);
-    }
-    assert.equal(getStudioOutputKind('subtitle', 'M3'), 'subtitle_production_plan');
-    assert.equal(getStudioModels('nope'), null);
-  });
 
   if (failures.length) {
     console.error('\nFAILED:\n' + failures.join('\n'));
