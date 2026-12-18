@@ -3,7 +3,7 @@ import {
   canonicalJson, sha256Hex, validateHandoffRequest, validateModelArtifact,
 } from '../worker/src/models/contracts/model.v1.js';
 import { validateHandoff } from '../worker/src/models/handoff.js';
-import { getStudioModels, getStudioOutputKind, describeModelContract } from '../worker/src/models/registry.js';
+import { getStudioModels, getStudioLegacyModels, getStudioOutputKind, describeModelContract } from '../worker/src/models/registry.js';
 
 const failures = [];
 async function check(name, fn) {
@@ -43,6 +43,16 @@ async function main() {
     });
     assert.equal(result.ok, false);
     assert.ok(result.details.includes('invalid_stage_transition'));
+  });
+
+  await check('M2 to legacy M3 handoff is rejected', () => {
+    const result = validateHandoffRequest({
+      studioId: 'story', fromModel: 'M2', toModel: 'M3',
+      artifact: { version: 1, contentHash: 'a'.repeat(64), payload: { plan: 'legacy' } },
+      upstream: { artifactId: 'm2-approved', version: 1, contentHash: 'b'.repeat(64) },
+    });
+    assert.equal(result.ok, false);
+    assert.ok(result.details.includes('legacy_to_model_not_allowed'));
   });
 
   await check('main input is rejected on downstream stages', () => {
@@ -107,7 +117,36 @@ async function main() {
     assert.ok(bad.details.includes('main_input_not_allowed'));
   });
 
-  await check('registry declares seven studios with three stages', () => {
+  await check('legacy M3 artifacts remain validatable', () => {
+    const result = validateModelArtifact({
+      modelContractVersion: 1, studioId: 'story', modelId: 'M3', status: 'approved',
+      mainInput: null,
+      upstreamRef: { contentHash: 'b'.repeat(64) },
+      output: { contentHash: 'a'.repeat(64) },
+    });
+    assert.equal(result.ok, true);
+  });
+
+  await check('registry separates two active stages from legacy M3', () => {
+    const contract = describeModelContract();
+    assert.equal(contract.studios.length, 7);
+    assert.deepEqual(contract.stages, ['M1', 'M2']);
+    assert.deepEqual(contract.legacyStages, ['M3']);
+    for (const studio of contract.studios) {
+      assert.equal(studio.models.length, 2);
+      assert.equal(studio.models[0].mainInput, true);
+      assert.equal(studio.models[1].mainInput, false);
+      assert.equal(studio.models[1].upstreamModel, 'M1');
+      assert.equal(studio.legacyModels.length, 1);
+      assert.equal(studio.legacyModels[0].modelId, 'M3');
+      assert.equal(studio.legacyModels[0].enabled, false);
+      assert.equal(studio.legacyModels[0].legacy, true);
+    }
+    assert.equal(getStudioOutputKind('subtitle', 'M3'), 'subtitle_production_plan');
+    assert.equal(getStudioLegacyModels('story')[0].outputKind, 'video_plan_v1');
+    assert.equal(getStudioModels('nope'), null);
+  });
+
     const contract = describeModelContract();
     assert.equal(contract.studios.length, 7);
     for (const studio of contract.studios) {
