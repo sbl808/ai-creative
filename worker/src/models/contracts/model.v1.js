@@ -1,13 +1,20 @@
 // Universal Model contract v1 (Phase 3).
 // Pure module: no Worker, D1, provider, browser or logging dependencies.
-// Model 1 = Input, Model 2 = Script, Model 3 = Video/Production Plan.
+// Active workflow: Model 1 = Input → Model 2 = Script.
+// M3 remains a recognized legacy artifact identifier, not an active stage.
 export const MODEL_CONTRACT_VERSION = 1;
-export const MODEL_IDS = Object.freeze(['M1', 'M2', 'M3']);
+export const ACTIVE_MODEL_IDS = Object.freeze(['M1', 'M2']);
+export const LEGACY_MODEL_IDS = Object.freeze(['M3']);
+// Includes legacy IDs so historical M3 artifacts remain readable/validatable.
+export const MODEL_IDS = Object.freeze([...ACTIVE_MODEL_IDS, ...LEGACY_MODEL_IDS]);
 export const ARTIFACT_STATUSES = Object.freeze([
   'draft', 'generated', 'approved', 'stale', 'superseded', 'revoked',
 ]);
-export const MODEL_ID_BY_STAGE = Object.freeze({ input: 'M1', script: 'M2', plan: 'M3' });
-export const NEXT_MODEL = Object.freeze({ M1: 'M2', M2: 'M3', M3: null });
+export const ACTIVE_MODEL_ID_BY_STAGE = Object.freeze({ input: 'M1', script: 'M2' });
+// Historical mapping retained for consumers that need to identify old M3 artifacts.
+export const LEGACY_MODEL_ID_BY_STAGE = Object.freeze({ plan: 'M3' });
+export const MODEL_ID_BY_STAGE = Object.freeze({ ...ACTIVE_MODEL_ID_BY_STAGE, ...LEGACY_MODEL_ID_BY_STAGE });
+export const NEXT_MODEL = Object.freeze({ M1: 'M2', M2: null, M3: null });
 
 const RESERVED_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const HASH_PATTERN = /^[0-9a-f]{64}$/;
@@ -86,9 +93,14 @@ export function validateHandoffRequest(input) {
   if (typeof input.studioId !== 'string' || !/^[a-z][a-z0-9-]{0,31}$/.test(input.studioId)) {
     errors.push('invalid_studio_id');
   }
-  if (!MODEL_IDS.includes(input.fromModel)) errors.push('invalid_from_model');
-  if (!MODEL_IDS.includes(input.toModel)) errors.push('invalid_to_model');
-  if (MODEL_IDS.includes(input.fromModel) && NEXT_MODEL[input.fromModel] !== input.toModel) {
+  if (!ACTIVE_MODEL_IDS.includes(input.fromModel)) {
+    errors.push(MODEL_IDS.includes(input.fromModel) ? 'legacy_from_model_not_allowed' : 'invalid_from_model');
+  }
+  if (!ACTIVE_MODEL_IDS.includes(input.toModel)) {
+    errors.push(MODEL_IDS.includes(input.toModel) ? 'legacy_to_model_not_allowed' : 'invalid_to_model');
+  }
+  if (ACTIVE_MODEL_IDS.includes(input.fromModel) && ACTIVE_MODEL_IDS.includes(input.toModel)
+    && NEXT_MODEL[input.fromModel] !== input.toModel) {
     errors.push('invalid_stage_transition');
   }
   if (input.toModel === 'M1') errors.push('m1_is_entry_stage');
@@ -102,7 +114,7 @@ export function validateHandoffRequest(input) {
     else assertJsonSafe(artifact.payload, 'artifact.payload', errors, 0);
     if (artifact.contentHashValid === false) errors.push('artifact_hash_mismatch');
   }
-  if (input.toModel === 'M2' || input.toModel === 'M3') {
+  if (input.toModel === 'M2') {
     if (!isPlainObject(input.upstream)) {
       errors.push('upstream_required');
     } else {
