@@ -80,19 +80,20 @@ export function validatePlanEntityV1(value) {
         errors.push(`${prefix}_must_be_object`);
         return;
       }
-      if (typeof source.artifactId !== 'string' || !source.artifactId.trim()) {
-        errors.push(`${prefix}_artifact_id_required`);
+      if (!isPlainObject(source.sourceMetadata)) {
+        errors.push(`${prefix}_source_metadata_required`);
+      } else {
+        const metadata = source.sourceMetadata;
+        ['studioId', 'modelId', 'approvedResultId', 'approvedSourceVersionId', 'approvalState'].forEach((field) => {
+          if (typeof metadata[field] !== 'string' || !metadata[field].trim()) {
+            errors.push(`${prefix}_metadata_${field}_required`);
+          }
+        });
+        if (metadata.approvalState !== 'approved') errors.push(`${prefix}_source_not_approved`);
       }
-      if (source.modelId !== 'M2') errors.push(`${prefix}_must_reference_model_2`);
-      if (!Number.isInteger(source.version) || source.version < 1) {
-        errors.push(`${prefix}_invalid_version`);
+      if (!Object.prototype.hasOwnProperty.call(source, 'originalData')) {
+        errors.push(`${prefix}_original_data_required`);
       }
-      if (typeof source.contentHash !== 'string' || !/^[0-9a-f]{64}$/.test(source.contentHash)) {
-        errors.push(`${prefix}_invalid_content_hash`);
-      }
-      if (source.status !== 'approved') errors.push(`${prefix}_source_not_approved`);
-      if (source.approvedVersion !== source.version) errors.push(`${prefix}_approved_version_mismatch`);
-      if (source.approvedHash !== source.contentHash) errors.push(`${prefix}_approved_hash_mismatch`);
     });
   }
 

@@ -271,60 +271,49 @@ const model2 = await planArtifacts.create({
   payload: { approvedModel2: true },
 });
 await planArtifacts.approve(model2.id);
-const plan = await planEntities.create({
+const resolvedSources = await planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 1 },
+]);
+assert.equal(resolvedSources.length, 1);
+assert.equal(resolvedSources[0].sourceMetadata.studioId, 'story');
+assert.equal(resolvedSources[0].sourceMetadata.modelId, 'M2');
+assert.equal(resolvedSources[0].sourceMetadata.approvedResultId, model2.artifactId);
+assert.equal(resolvedSources[0].sourceMetadata.approvedSourceVersionId, model2.id);
+assert.equal(resolvedSources[0].sourceMetadata.approvalState, 'approved');
+assert.equal(JSON.stringify(resolvedSources[0].originalData), JSON.stringify({ approvedModel2: true }));
+
+await assert.rejects(() => planEntities.create({
   planType: 'video',
   studioId: 'story',
   schemaVersion: 1,
   sourceReferences: [{ artifactId: model2.artifactId, version: 1 }],
   payload: { scenes: [{ id: 'scene_1' }] },
-});
-assert.equal(plan.id.startsWith('plan_'), true);
-assert.equal(plan.version, 1);
-assert.equal(plan.sourceReferences[0].modelId, 'M2');
-assert.equal(plan.sourceReferences[0].version, 1);
-assert.equal(plan.sourceReferences[0].contentHash, 'c'.repeat(64));
-assert.equal(plan.status, 'draft');
-assert.equal(plan.approval.status, 'pending');
-
-const validatedPlan = await planEntities.validate(plan.id, 1);
-assert.equal(validatedPlan.validation.status, 'base_valid');
-assert.equal(validatedPlan.status, 'base_validated');
-assert.equal(Array.from(validatedPlan.validation.blockers).join(','), 'plan_payload_schema_open,source_mapping_open');
-await assert.rejects(() => planEntities.approve(plan.id, 1), /plan_approval_requires_full_validation/);
-assert.equal((await planEntities.get(plan.id, 1)).approval.status, 'pending');
-assert.equal((await planEntities.approvals(plan.id)).length, 0);
-
-const planV2 = await planEntities.addVersion(plan.id, { scenes: [{ id: 'scene_1', title: 'Revised' }] });
-assert.equal(planV2.version, 2);
-assert.equal(planV2.status, 'draft');
-assert.equal(planV2.validation.status, 'pending');
-assert.equal(planV2.approval.status, 'pending');
-assert.equal((await planEntities.get(plan.id)).version, 2);
-assert.equal((await planEntities.get(plan.id, 1)).approval.status, 'pending');
-assert.equal((await planEntities.get(plan.id, 2)).approval.status, 'pending');
-
-const unapprovedModel2 = await planArtifacts.create({
-  studioId: 'story',
-  modelId: 'M2',
-  contentHash: 'd'.repeat(64),
-  payload: { pendingModel2: true },
-});
+}), /plan_schema_not_ready/);
+await assert.rejects(() => planEntities.addVersion('plan_missing', { scenes: [] }), /plan_schema_not_ready/);
 await assert.rejects(() => planEntities.create({
-  planType: 'video',
-  studioId: 'story',
-  schemaVersion: 1,
-  sourceReferences: [{ artifactId: unapprovedModel2.artifactId, version: 1 }],
-  payload: { scenes: [] },
-}), /plan_source_not_approved/);
-await assert.rejects(() => planEntities.create({
-  planType: 'video',
+  planType: 'image',
   studioId: 'image',
   schemaVersion: 1,
   sourceReferences: [{ artifactId: model2.artifactId, version: 1 }],
   payload: {},
-}), /invalid_plan_type_studio_pair/);
+}), /plan_schema_not_ready/);
 
-console.log('Independent Plan Entity IndexedDB lifecycle tests: PASS');
+const model2V2 = await planArtifacts.addVersion(model2.artifactId, {
+  contentHash: 'e'.repeat(64),
+  payload: { approvedModel2: true, version: 2 },
+});
+await planArtifacts.approve(model2V2.id);
+await assert.rejects(() => planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 1 },
+]), /plan_source_stale/);
+const resolvedV2 = await planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 2 },
+]);
+assert.equal(resolvedV2[0].sourceMetadata.approvedSourceVersionId, model2V2.id);
+assert.equal(JSON.stringify(resolvedV2[0].originalData), JSON.stringify({ approvedModel2: true, version: 2 }));
+assert.equal((await planEntities.list()).length, 0);
+
+console.log('Independent Plan Entity source-envelope and creation-gate tests: PASS');
 
 activeOwner = 'different-owner';
 assert.equal(await planEntities.get(plan.id), null);

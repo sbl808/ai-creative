@@ -366,13 +366,17 @@ function __aicsPlanEntityValidateRecord(record) {
     record.sourceReferences.forEach(function (source, index) {
       var prefix = 'source_references[' + index + ']';
       if (!__aicsPlanEntityIsObject(source)) { errors.push(prefix + '_must_be_object'); return; }
-      if (typeof source.artifactId !== 'string' || !source.artifactId.trim()) errors.push(prefix + '_artifact_id_required');
-      if (source.modelId !== 'M2') errors.push(prefix + '_must_reference_model_2');
-      if (!Number.isInteger(source.version) || source.version < 1) errors.push(prefix + '_invalid_version');
-      if (typeof source.contentHash !== 'string' || !/^[0-9a-f]{64}$/.test(source.contentHash)) errors.push(prefix + '_invalid_content_hash');
-      if (source.status !== 'approved') errors.push(prefix + '_source_not_approved');
-      if (source.approvedVersion !== source.version) errors.push(prefix + '_approved_version_mismatch');
-      if (source.approvedHash !== source.contentHash) errors.push(prefix + '_approved_hash_mismatch');
+      if (!__aicsPlanEntityIsObject(source.sourceMetadata)) errors.push(prefix + '_source_metadata_required');
+      else {
+        var metadata = source.sourceMetadata;
+        ['studioId', 'modelId', 'approvedResultId', 'approvedSourceVersionId', 'approvalState'].forEach(function (field) {
+          if (typeof metadata[field] !== 'string' || !metadata[field].trim()) {
+            errors.push(prefix + '_metadata_' + field + '_required');
+          }
+        });
+        if (metadata.approvalState !== 'approved') errors.push(prefix + '_source_not_approved');
+      }
+      if (!Object.prototype.hasOwnProperty.call(source, 'originalData')) errors.push(prefix + '_original_data_required');
     });
   }
   return errors;
@@ -400,17 +404,35 @@ function __aicsPlanEntityReadSources(transaction, ownerId, studioId, references,
         fail(__aicsModelFail('plan_source_not_approved'));
         return;
       }
-      resolved.push({
-        artifactId: artifact.artifactId,
-        modelId: artifact.modelId,
-        studioId: artifact.studioId,
-        version: artifact.version,
-        contentHash: artifact.contentHash,
-        status: artifact.status,
-        approvedVersion: artifact.approvedVersion,
-        approvedHash: artifact.approvedHash
-      });
-      next();
+      var allRequest = transaction.objectStore('artifacts').getAll();
+      allRequest.onsuccess = function () {
+        var latestApproved = (allRequest.result || []).filter(function (candidate) {
+          return candidate.ownerId === ownerId &&
+            candidate.artifactId === artifact.artifactId &&
+            candidate.modelId === 'M2' &&
+            candidate.status === 'approved' &&
+            candidate.approvedVersion === candidate.version &&
+            candidate.approvedHash === candidate.contentHash;
+        }).sort(function (a, b) { return b.version - a.version; })[0] || null;
+        if (!latestApproved || latestApproved.version !== artifact.version) {
+          fail(__aicsModelFail('plan_source_stale'));
+          return;
+        }
+        resolved.push({
+          sourceMetadata: {
+            studioId: artifact.studioId,
+            modelId: artifact.modelId,
+            approvedResultId: artifact.artifactId,
+            approvedSourceVersionId: artifact.id,
+            approvalState: artifact.status
+          },
+          originalData: artifact.payload
+        });
+        next();
+      };
+      allRequest.onerror = function () {
+        fail(__aicsModelFail('indexeddb_read_failed', allRequest.error));
+      };
     }, fail);
   }
   if (!Array.isArray(references) || !references.length) {
@@ -425,6 +447,18 @@ function __aicsPlanEntityRecordId(planId, version) {
 }
 
 window.AICS_PLAN_ENTITIES = {
+  resolveVideoSources: function (studioId, references) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    studioId = String(studioId || '').trim();
+    if (['story', 'content', 'short', 'shop'].indexOf(studioId) === -1) {
+      return Promise.reject(__aicsModelFail('invalid_video_plan_studio'));
+    }
+    return __aicsModelRun(['artifacts'], 'readonly', function (transaction, done, fail) {
+      __aicsPlanEntityReadSources(transaction, ownerId, studioId, references, done, fail);
+    });
+  },
+
   create: function (input) {
     var ownerId;
     try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
@@ -435,6 +469,7 @@ window.AICS_PLAN_ENTITIES = {
     if (!__aicsPlanEntityPairAllowed(planType, studioId)) return Promise.reject(__aicsModelFail('invalid_plan_type_studio_pair'));
     if (!Number.isInteger(schemaVersion) || schemaVersion < 1) return Promise.reject(__aicsModelFail('invalid_schema_version'));
     if (!__aicsPlanEntityIsObject(input.payload)) return Promise.reject(__aicsModelFail('payload_must_be_object'));
+    return Promise.reject(__aicsModelFail('plan_schema_not_ready')); 
 
     return __aicsModelRun(['artifacts', 'plan_entities'], 'readwrite', function (transaction, done, fail) {
       __aicsPlanEntityReadSources(transaction, ownerId, studioId, input.sourceReferences, function (sources) {
@@ -574,10 +609,11 @@ window.AICS_PLAN_ENTITIES = {
     });
   },
 
-  addVersion: function (planId, payload) {
+  addVersion: function (planId, payload, sourceReferences) {
     var ownerId;
     try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
     if (!__aicsPlanEntityIsObject(payload)) return Promise.reject(__aicsModelFail('payload_must_be_object'));
+    return Promise.reject(__aicsModelFail('plan_schema_not_ready'));
     return __aicsModelRun(['artifacts', 'plan_entities'], 'readwrite', function (transaction, done, fail) {
       var request = transaction.objectStore('plan_entities').getAll();
       request.onsuccess = function () {

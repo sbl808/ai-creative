@@ -9,13 +9,14 @@ import {
 
 const hash = 'a'.repeat(64);
 const source = {
-  artifactId: 'artifact_1',
-  modelId: 'M2',
-  version: 3,
-  contentHash: hash,
-  status: 'approved',
-  approvedVersion: 3,
-  approvedHash: hash,
+  sourceMetadata: {
+    studioId: 'story',
+    modelId: 'M2',
+    approvedResultId: 'artifact_1',
+    approvedSourceVersionId: 'artifact_1:v3',
+    approvalState: 'approved',
+  },
+  originalData: { original: true },
 };
 
 function validEntity(overrides = {}) {
@@ -50,9 +51,10 @@ assert.ok(validatePlanEntityV1(validEntity({ studioId: 'unknown' })).errors.incl
 assert.ok(validatePlanEntityV1(validEntity({ schemaVersion: 0 })).errors.includes('invalid_schema_version'));
 assert.ok(validatePlanEntityV1(validEntity({ version: 0 })).errors.includes('invalid_plan_version'));
 assert.ok(validatePlanEntityV1(validEntity({ sourceReferences: [] })).errors.includes('source_references_required'));
-assert.ok(validatePlanEntityV1(validEntity({ sourceReferences: [{ ...source, status: 'generated' }] })).errors.includes('source_references[0]_source_not_approved'));
-assert.ok(validatePlanEntityV1(validEntity({ sourceReferences: [{ ...source, modelId: 'M1' }] })).errors.includes('source_references[0]_must_reference_model_2'));
-assert.ok(validatePlanEntityV1(validEntity({ sourceReferences: [{ ...source, approvedHash: 'b'.repeat(64) }] })).errors.includes('source_references[0]_approved_hash_mismatch'));
+assert.ok(validatePlanEntityV1(validEntity({ sourceReferences: [{ ...source, sourceMetadata: { ...source.sourceMetadata, approvalState: 'generated' } }] })).errors.includes('source_references[0]_source_not_approved'));
+assert.ok(validatePlanEntityV1(validEntity({ sourceReferences: [{ sourceMetadata: source.sourceMetadata }] })).errors.includes('source_references[0]_original_data_required'));
+assert.ok(validatePlanEntityV1(validEntity({ sourceReferences: [{ ...source, sourceMetadata: { ...source.sourceMetadata, modelId: 'M1' } }] })).ok);
+
 assert.ok(validatePlanEntityV1(validEntity({ payload: [] })).errors.includes('payload_must_be_object'));
 
 console.log('Independent Plan Entity contract tests passed.');
