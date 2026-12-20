@@ -6,11 +6,12 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
+import { storageErrorsScript } from '../worker/src/frontend/storage/storage-errors.js';
 import { credentialsDatabaseScript } from '../worker/src/frontend/storage/credentials-database.js';
 import { apiKeysRepositoryScript } from '../worker/src/frontend/storage/repositories/api-keys.js';
 import { backupExportScript } from '../worker/src/frontend/storage/backup/export.js';
 
-const source = [credentialsDatabaseScript(), apiKeysRepositoryScript()].join('\n');
+const source = [storageErrorsScript(), credentialsDatabaseScript(), apiKeysRepositoryScript()].join('\n');
 new vm.Script(source, { filename: 'client-storage.js' });
 assert.match(source, /indexedDB\.open\('aics_credentials_v1', 2\)/);
 assert.match(source, /createObjectStore\('provider_keys'/);
