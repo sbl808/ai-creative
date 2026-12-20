@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { modelsStorageScript } from '../worker/src/frontend/storage/models.js';
+import './plan-entity-contract-test.mjs';
 
 class FakeRequest {
   constructor() {
@@ -67,9 +68,14 @@ class FakeObjectStore {
       getAll: (range) => {
         const request = new FakeRequest();
         this.transaction._queue(request, () => {
-          // This isolated test database contains only the artifact under test.
-          // Keep the fake index focused on record retrieval, not IndexedDB key encoding.
-          request.result = [...this.store.records.values()].map(clone);
+          const values = [...this.store.records.values()];
+          if (range && range.only) {
+            request.result = values.filter((value) => matchesKey(index.keyPath, range.only, value)).map(clone);
+          } else if (range && range.lower && range.upper) {
+            request.result = values.filter((value) => matchesBound(index.keyPath, range.lower, range.upper, value)).map(clone);
+          } else {
+            request.result = values.map(clone);
+          }
         });
         return request;
       },
@@ -159,6 +165,22 @@ function matchesKey(keyPath, expected, value) {
   return String(value[keyPath]) === String(expected);
 }
 
+function matchesBound(keyPath, lower, upper, value) {
+  if (!Array.isArray(keyPath) || !Array.isArray(lower) || !Array.isArray(upper)) return false;
+  if (keyPath.length !== lower.length || keyPath.length !== upper.length) return false;
+  const key = keyPath.map((field) => String(value[field] ?? ''));
+  const low = lower.map((part) => String(part ?? ''));
+  const high = upper.map((part) => String(part ?? ''));
+  const compare = (left, right) => {
+    for (let i = 0; i < left.length; i += 1) {
+      const result = left[i].localeCompare(right[i]);
+      if (result !== 0) return result;
+    }
+    return 0;
+  };
+  return compare(key, low) >= 0 && compare(key, high) <= 0;
+}
+
 function matchesIndex(store, expected, value) {
   for (const index of store.indexes.values()) {
     if (matchesKey(index.keyPath, expected, value)) return true;
@@ -187,6 +209,7 @@ function createIndexedDb() {
   };
 }
 
+let activeOwner = 'test-owner';
 const context = {
   window: {},
   indexedDB: createIndexedDb(),
@@ -194,7 +217,7 @@ const context = {
     only: (value) => ({ only: value }),
     bound: (lower, upper) => ({ lower, upper }),
   },
-  __aicsRequireUserId: () => 'test-owner',
+  __aicsRequireUserId: () => activeOwner,
   __aicsStorageError: (code, cause) => {
     const error = new Error(code);
     error.code = code;
@@ -259,3 +282,68 @@ assert.equal(JSON.stringify(revokedSecond.payload), JSON.stringify(beforeLifecyc
 assert.equal(revokedSecond.contentHash, beforeLifecycleChanges.contentHash);
 
 console.log('Model storage boundary runtime tests: PASS');
+
+const planArtifacts = context.window.AICS_ARTIFACTS;
+const planEntities = context.window.AICS_PLAN_ENTITIES;
+const model2 = await planArtifacts.create({
+  studioId: 'story',
+  modelId: 'M2',
+  contentHash: 'c'.repeat(64),
+  payload: { approvedModel2: true },
+});
+await planArtifacts.approve(model2.id);
+const resolvedSources = await planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 1 },
+]);
+assert.equal(resolvedSources.length, 1);
+assert.equal(resolvedSources[0].sourceMetadata.studioId, 'story');
+assert.equal(resolvedSources[0].sourceMetadata.modelId, 'M2');
+assert.equal(resolvedSources[0].sourceMetadata.approvedResultId, model2.artifactId);
+assert.equal(resolvedSources[0].sourceMetadata.approvedSourceVersionId, model2.id);
+assert.equal(resolvedSources[0].sourceMetadata.approvalState, 'approved');
+assert.equal(JSON.stringify(resolvedSources[0].originalData), JSON.stringify({ approvedModel2: true }));
+
+await assert.rejects(() => planEntities.create({
+  planType: 'video',
+  studioId: 'story',
+  schemaVersion: 1,
+  sourceReferences: [{ artifactId: model2.artifactId, version: 1 }],
+  payload: { scenes: [{ id: 'scene_1' }] },
+}), /plan_schema_not_ready/);
+await assert.rejects(() => planEntities.addVersion('plan_missing', { scenes: [] }), /plan_schema_not_ready/);
+await assert.rejects(() => planEntities.create({
+  planType: 'image',
+  studioId: 'image',
+  schemaVersion: 1,
+  sourceReferences: [{ artifactId: model2.artifactId, version: 1 }],
+  payload: {},
+}), /plan_schema_not_ready/);
+
+const model2V2 = await planArtifacts.addVersion(model2.artifactId, {
+  contentHash: 'e'.repeat(64),
+  payload: { approvedModel2: true, version: 2 },
+});
+await planArtifacts.approve(model2V2.id);
+await assert.rejects(() => planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 1 },
+]), /plan_source_stale/);
+const resolvedV2 = await planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 2 },
+]);
+assert.equal(resolvedV2[0].sourceMetadata.approvedSourceVersionId, model2V2.id);
+assert.equal(JSON.stringify(resolvedV2[0].originalData), JSON.stringify({ approvedModel2: true, version: 2 }));
+assert.equal((await planEntities.list()).length, 0);
+
+console.log('Independent Plan Entity source-envelope and creation-gate tests: PASS');
+
+activeOwner = 'different-owner';
+await assert.rejects(() => planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 2 },
+]), /plan_source_not_approved/);
+assert.equal((await planEntities.list()).length, 0);
+activeOwner = 'test-owner';
+assert.equal((await planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 2 },
+])).length, 1);
+
+console.log('Independent Plan Entity owner isolation tests: PASS');
