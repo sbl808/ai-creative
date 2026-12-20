@@ -19,6 +19,7 @@ import { FEATURE_REGISTRY } from '../worker/src/config/features.js';
 import { validateContactUrl, normalizePlanInput } from '../worker/src/core/planCatalog.js';
 import { appendOAuthProfileName } from '../worker/src/routes/auth.routes.js';
 import { isAiGenerationRoute } from '../worker/src/middleware/requestGuards.js';
+import './model-storage-boundary-test.mjs';
 
 // Node-only HTMLRewriter shim for route regression tests.
 // Production requests use Cloudflare Worker's native HTMLRewriter implementation.
