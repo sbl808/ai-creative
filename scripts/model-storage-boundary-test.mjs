@@ -287,7 +287,7 @@ assert.equal(plan.approval.status, 'pending');
 const validatedPlan = await planEntities.validate(plan.id, 1);
 assert.equal(validatedPlan.validation.status, 'base_valid');
 assert.equal(validatedPlan.status, 'base_validated');
-assert.deepEqual(validatedPlan.validation.blockers, ['plan_payload_schema_open', 'source_mapping_open']);
+assert.equal(Array.from(validatedPlan.validation.blockers).join(','), 'plan_payload_schema_open,source_mapping_open');
 await assert.rejects(() => planEntities.approve(plan.id, 1), /plan_approval_requires_full_validation/);
 assert.equal((await planEntities.get(plan.id, 1)).approval.status, 'pending');
 assert.equal((await planEntities.approvals(plan.id)).length, 0);
