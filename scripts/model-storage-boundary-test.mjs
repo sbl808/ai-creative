@@ -68,9 +68,10 @@ class FakeObjectStore {
       getAll: (range) => {
         const request = new FakeRequest();
         this.transaction._queue(request, () => {
-          // This isolated test database contains only the artifact under test.
-          // Keep the fake index focused on record retrieval, not IndexedDB key encoding.
-          request.result = [...this.store.records.values()].map(clone);
+          const values = [...this.store.records.values()];
+          request.result = range && range.only
+            ? values.filter((value) => matchesKey(index.keyPath, range.only, value)).map(clone)
+            : values.map(clone);
         });
         return request;
       },
