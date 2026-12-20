@@ -38,7 +38,14 @@ function __aicsModelDbOpen() {
         plans.createIndex('owner_updatedAt', ['ownerId', 'updatedAt']);
       }
     };
-    request.onsuccess = function () { resolve(request.result); };
+    request.onsuccess = function () {
+      var db = request.result;
+      db.onversionchange = function () {
+        try { db.close(); } catch (error) {}
+        __aicsModelDbPromise = null;
+      };
+      resolve(db);
+    };
     request.onerror = function () { reject(__aicsStorageError('indexeddb_open_failed', request.error)); };
     request.onblocked = function () { reject(__aicsStorageError('indexeddb_open_blocked')); };
   });
@@ -315,8 +322,11 @@ window.AICS_APPROVALS = {
 
 function __aicsPlanEntityIsObject(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (Object.prototype.toString.call(value) !== '[object Object]') return false;
   var prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  return prototype === null ||
+    (Object.prototype.hasOwnProperty.call(prototype, 'constructor') &&
+     prototype.constructor && prototype.constructor.name === 'Object');
 }
 
 function __aicsPlanEntityPairAllowed(planType, studioId) {
