@@ -348,6 +348,18 @@ function __aicsPlanEntityValidateRecord(record) {
   if (!Number.isInteger(record.schemaVersion) || record.schemaVersion < 1) errors.push('invalid_schema_version');
   if (!Number.isInteger(record.version) || record.version < 1) errors.push('invalid_plan_version');
   if (!__aicsPlanEntityIsObject(record.payload)) errors.push('payload_must_be_object');
+  if (!__aicsPlanEntityIsObject(record.validation) ||
+      ['pending', 'base_valid', 'valid', 'invalid'].indexOf(record.validation.status) === -1) {
+    errors.push('invalid_validation_state');
+  }
+  if (!__aicsPlanEntityIsObject(record.approval) ||
+      ['pending', 'approved'].indexOf(record.approval.status) === -1) {
+    errors.push('invalid_approval_state');
+  }
+  if (record.approval && record.approval.status === 'approved' &&
+      record.approval.approvedVersion !== record.version) {
+    errors.push('approved_version_mismatch');
+  }
   if (!Array.isArray(record.sourceReferences) || !record.sourceReferences.length) {
     errors.push('source_references_required');
   } else {

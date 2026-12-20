@@ -285,13 +285,12 @@ assert.equal(plan.status, 'draft');
 assert.equal(plan.approval.status, 'pending');
 
 const validatedPlan = await planEntities.validate(plan.id, 1);
-assert.equal(validatedPlan.validation.status, 'valid');
-assert.equal(validatedPlan.status, 'validated');
-const approvedPlan = await planEntities.approve(plan.id, 1);
-assert.equal(approvedPlan.approval.status, 'approved');
-assert.equal(approvedPlan.approval.approvedVersion, 1);
-assert.equal(approvedPlan.status, 'approved');
-assert.equal((await planEntities.approvals(plan.id)).length, 1);
+assert.equal(validatedPlan.validation.status, 'base_valid');
+assert.equal(validatedPlan.status, 'base_validated');
+assert.deepEqual(validatedPlan.validation.blockers, ['plan_payload_schema_open', 'source_mapping_open']);
+await assert.rejects(() => planEntities.approve(plan.id, 1), /plan_approval_requires_full_validation/);
+assert.equal((await planEntities.get(plan.id, 1)).approval.status, 'pending');
+assert.equal((await planEntities.approvals(plan.id)).length, 0);
 
 const planV2 = await planEntities.addVersion(plan.id, { scenes: [{ id: 'scene_1', title: 'Revised' }] });
 assert.equal(planV2.version, 2);
@@ -299,7 +298,7 @@ assert.equal(planV2.status, 'draft');
 assert.equal(planV2.validation.status, 'pending');
 assert.equal(planV2.approval.status, 'pending');
 assert.equal((await planEntities.get(plan.id)).version, 2);
-assert.equal((await planEntities.get(plan.id, 1)).approval.status, 'approved');
+assert.equal((await planEntities.get(plan.id, 1)).approval.status, 'pending');
 assert.equal((await planEntities.get(plan.id, 2)).approval.status, 'pending');
 
 const unapprovedModel2 = await planArtifacts.create({
