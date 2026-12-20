@@ -259,3 +259,68 @@ assert.equal(JSON.stringify(revokedSecond.payload), JSON.stringify(beforeLifecyc
 assert.equal(revokedSecond.contentHash, beforeLifecycleChanges.contentHash);
 
 console.log('Model storage boundary runtime tests: PASS');
+
+const planArtifacts = context.window.AICS_ARTIFACTS;
+const planEntities = context.window.AICS_PLAN_ENTITIES;
+const model2 = await planArtifacts.create({
+  studioId: 'story',
+  modelId: 'M2',
+  contentHash: 'c'.repeat(64),
+  payload: { approvedModel2: true },
+});
+await planArtifacts.approve(model2.id);
+const plan = await planEntities.create({
+  planType: 'video',
+  studioId: 'story',
+  schemaVersion: 1,
+  sourceReferences: [{ artifactId: model2.artifactId, version: 1 }],
+  payload: { scenes: [{ id: 'scene_1' }] },
+});
+assert.equal(plan.id.startsWith('plan_'), true);
+assert.equal(plan.version, 1);
+assert.equal(plan.sourceReferences[0].modelId, 'M2');
+assert.equal(plan.sourceReferences[0].version, 1);
+assert.equal(plan.sourceReferences[0].contentHash, 'c'.repeat(64));
+assert.equal(plan.status, 'draft');
+assert.equal(plan.approval.status, 'pending');
+
+const validatedPlan = await planEntities.validate(plan.id, 1);
+assert.equal(validatedPlan.validation.status, 'valid');
+assert.equal(validatedPlan.status, 'validated');
+const approvedPlan = await planEntities.approve(plan.id, 1);
+assert.equal(approvedPlan.approval.status, 'approved');
+assert.equal(approvedPlan.approval.approvedVersion, 1);
+assert.equal(approvedPlan.status, 'approved');
+assert.equal((await planEntities.approvals(plan.id)).length, 1);
+
+const planV2 = await planEntities.addVersion(plan.id, { scenes: [{ id: 'scene_1', title: 'Revised' }] });
+assert.equal(planV2.version, 2);
+assert.equal(planV2.status, 'draft');
+assert.equal(planV2.validation.status, 'pending');
+assert.equal(planV2.approval.status, 'pending');
+assert.equal((await planEntities.get(plan.id)).version, 2);
+assert.equal((await planEntities.get(plan.id, 1)).approval.status, 'approved');
+assert.equal((await planEntities.get(plan.id, 2)).approval.status, 'pending');
+
+const unapprovedModel2 = await planArtifacts.create({
+  studioId: 'story',
+  modelId: 'M2',
+  contentHash: 'd'.repeat(64),
+  payload: { pendingModel2: true },
+});
+await assert.rejects(() => planEntities.create({
+  planType: 'video',
+  studioId: 'story',
+  schemaVersion: 1,
+  sourceReferences: [{ artifactId: unapprovedModel2.artifactId, version: 1 }],
+  payload: { scenes: [] },
+}), /plan_source_not_approved/);
+await assert.rejects(() => planEntities.create({
+  planType: 'video',
+  studioId: 'image',
+  schemaVersion: 1,
+  sourceReferences: [{ artifactId: model2.artifactId, version: 1 }],
+  payload: {},
+}), /invalid_plan_type_studio_pair/);
+
+console.log('Independent Plan Entity IndexedDB lifecycle tests: PASS');

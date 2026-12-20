@@ -5,7 +5,7 @@ function __aicsModelDbOpen() {
   if (__aicsModelDbPromise) return __aicsModelDbPromise;
   __aicsModelDbPromise = new Promise(function (resolve, reject) {
     var request;
-    try { request = indexedDB.open('aics_models_v1', 1); }
+    try { request = indexedDB.open('aics_models_v1', 2); }
     catch (error) { reject(__aicsStorageError('indexeddb_open_failed', error)); return; }
     request.onupgradeneeded = function () {
       var db = request.result;
@@ -19,6 +19,17 @@ function __aicsModelDbOpen() {
         var approvals = db.createObjectStore('artifact_approvals', { keyPath: 'id' });
         approvals.createIndex('owner_artifact', ['ownerId', 'artifactId']);
         approvals.createIndex('owner_at', ['ownerId', 'at']);
+      }
+      if (!db.objectStoreNames.contains('plan_entities')) {
+        var planEntities = db.createObjectStore('plan_entities', { keyPath: 'recordId' });
+        planEntities.createIndex('ownerId', 'ownerId');
+        planEntities.createIndex('owner_plan', ['ownerId', 'id']);
+        planEntities.createIndex('owner_updatedAt', ['ownerId', 'updatedAt']);
+      }
+      if (!db.objectStoreNames.contains('plan_entity_approvals')) {
+        var planEntityApprovals = db.createObjectStore('plan_entity_approvals', { keyPath: 'id' });
+        planEntityApprovals.createIndex('owner_plan', ['ownerId', 'planId']);
+        planEntityApprovals.createIndex('owner_at', ['ownerId', 'at']);
       }
       if (!db.objectStoreNames.contains('production_plans')) {
         var plans = db.createObjectStore('production_plans', { keyPath: 'id' });
@@ -296,6 +307,304 @@ window.AICS_APPROVALS = {
       request.onsuccess = function () {
         var items = request.result || [];
         done(items.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }));
+      };
+      request.onerror = function () { fail(__aicsModelFail('indexeddb_read_failed', request.error)); };
+    });
+  }
+};
+
+function __aicsPlanEntityIsObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  var prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function __aicsPlanEntityPairAllowed(planType, studioId) {
+  var allowed = {
+    video: ['story', 'content', 'short', 'shop'],
+    image: ['image'],
+    voice: ['voice'],
+    subtitle: ['subtitle']
+  };
+  return !!(allowed[planType] && allowed[planType].indexOf(studioId) !== -1);
+}
+
+function __aicsPlanEntityValidateRecord(record) {
+  var errors = [];
+  if (!__aicsPlanEntityIsObject(record)) return ['invalid_plan_entity'];
+  if (record.contractVersion !== 1) errors.push('unsupported_contract_version');
+  if (typeof record.id !== 'string' || !record.id.trim()) errors.push('plan_id_required');
+  if (!__aicsPlanEntityPairAllowed(record.planType, record.studioId)) errors.push('invalid_plan_type_studio_pair');
+  if (!Number.isInteger(record.schemaVersion) || record.schemaVersion < 1) errors.push('invalid_schema_version');
+  if (!Number.isInteger(record.version) || record.version < 1) errors.push('invalid_plan_version');
+  if (!__aicsPlanEntityIsObject(record.payload)) errors.push('payload_must_be_object');
+  if (!Array.isArray(record.sourceReferences) || !record.sourceReferences.length) {
+    errors.push('source_references_required');
+  } else {
+    record.sourceReferences.forEach(function (source, index) {
+      var prefix = 'source_references[' + index + ']';
+      if (!__aicsPlanEntityIsObject(source)) { errors.push(prefix + '_must_be_object'); return; }
+      if (typeof source.artifactId !== 'string' || !source.artifactId.trim()) errors.push(prefix + '_artifact_id_required');
+      if (source.modelId !== 'M2') errors.push(prefix + '_must_reference_model_2');
+      if (!Number.isInteger(source.version) || source.version < 1) errors.push(prefix + '_invalid_version');
+      if (typeof source.contentHash !== 'string' || !/^[0-9a-f]{64}$/.test(source.contentHash)) errors.push(prefix + '_invalid_content_hash');
+      if (source.status !== 'approved') errors.push(prefix + '_source_not_approved');
+      if (source.approvedVersion !== source.version) errors.push(prefix + '_approved_version_mismatch');
+      if (source.approvedHash !== source.contentHash) errors.push(prefix + '_approved_hash_mismatch');
+    });
+  }
+  return errors;
+}
+
+function __aicsPlanEntityReadSources(transaction, ownerId, studioId, references, done, fail) {
+  var resolved = [];
+  var index = 0;
+  function next() {
+    if (index >= references.length) { done(resolved); return; }
+    var reference = references[index++];
+    if (!__aicsPlanEntityIsObject(reference) ||
+        typeof reference.artifactId !== 'string' || !reference.artifactId.trim() ||
+        !Number.isInteger(reference.version) || reference.version < 1) {
+      fail(__aicsModelFail('invalid_plan_source_reference'));
+      return;
+    }
+    var artifactRecordId = reference.artifactId + ':v' + reference.version;
+    __aicsModelGet(transaction, 'artifacts', artifactRecordId, function (artifact) {
+      if (!artifact || artifact.ownerId !== ownerId || artifact.modelId !== 'M2' ||
+          artifact.studioId !== studioId || artifact.status !== 'approved' ||
+          artifact.approvedVersion !== artifact.version ||
+          artifact.approvedHash !== artifact.contentHash ||
+          artifact.version !== reference.version) {
+        fail(__aicsModelFail('plan_source_not_approved'));
+        return;
+      }
+      resolved.push({
+        artifactId: artifact.artifactId,
+        modelId: artifact.modelId,
+        studioId: artifact.studioId,
+        version: artifact.version,
+        contentHash: artifact.contentHash,
+        status: artifact.status,
+        approvedVersion: artifact.approvedVersion,
+        approvedHash: artifact.approvedHash
+      });
+      next();
+    }, fail);
+  }
+  if (!Array.isArray(references) || !references.length) {
+    fail(__aicsModelFail('source_references_required'));
+    return;
+  }
+  next();
+}
+
+function __aicsPlanEntityRecordId(planId, version) {
+  return String(planId) + ':v' + String(version);
+}
+
+window.AICS_PLAN_ENTITIES = {
+  create: function (input) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    input = input || {};
+    var planType = String(input.planType || '').trim();
+    var studioId = String(input.studioId || '').trim();
+    var schemaVersion = Number(input.schemaVersion);
+    if (!__aicsPlanEntityPairAllowed(planType, studioId)) return Promise.reject(__aicsModelFail('invalid_plan_type_studio_pair'));
+    if (!Number.isInteger(schemaVersion) || schemaVersion < 1) return Promise.reject(__aicsModelFail('invalid_schema_version'));
+    if (!__aicsPlanEntityIsObject(input.payload)) return Promise.reject(__aicsModelFail('payload_must_be_object'));
+
+    return __aicsModelRun(['artifacts', 'plan_entities'], 'readwrite', function (transaction, done, fail) {
+      __aicsPlanEntityReadSources(transaction, ownerId, studioId, input.sourceReferences, function (sources) {
+        var now = new Date().toISOString();
+        var planId = __aicsModelId('plan');
+        var record = {
+          recordId: __aicsPlanEntityRecordId(planId, 1),
+          id: planId,
+          ownerId: ownerId,
+          contractVersion: 1,
+          planType: planType,
+          studioId: studioId,
+          schemaVersion: schemaVersion,
+          version: 1,
+          sourceReferences: sources,
+          payload: input.payload,
+          validation: { status: 'pending', errors: [] },
+          approval: { status: 'pending', approvedVersion: null, approvedAt: null },
+          status: 'draft',
+          createdAt: now,
+          updatedAt: now
+        };
+        var errors = __aicsPlanEntityValidateRecord(record);
+        if (errors.length) { fail(__aicsModelFail('invalid_plan_entity')); return; }
+        var request = transaction.objectStore('plan_entities').add(record);
+        request.onerror = function () { fail(__aicsModelFail('indexeddb_write_failed', request.error)); };
+        transaction.oncomplete = function () { done(record); };
+        transaction.onerror = function () { fail(__aicsModelFail('indexeddb_transaction_failed', transaction.error)); };
+      }, fail);
+    });
+  },
+
+  get: function (planId, version) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    return __aicsModelRun(['plan_entities'], 'readonly', function (transaction, done, fail) {
+      if (Number.isInteger(Number(version)) && Number(version) > 0) {
+        __aicsModelGet(transaction, 'plan_entities', __aicsPlanEntityRecordId(planId, Number(version)), function (record) {
+          done(record && record.ownerId === ownerId ? record : null);
+        }, fail);
+        return;
+      }
+      var request = transaction.objectStore('plan_entities').getAll();
+      request.onsuccess = function () {
+        var rows = (request.result || []).filter(function (row) {
+          return row.ownerId === ownerId && row.id === String(planId);
+        });
+        rows.sort(function (a, b) { return b.version - a.version; });
+        done(rows[0] || null);
+      };
+      request.onerror = function () { fail(__aicsModelFail('indexeddb_read_failed', request.error)); };
+    });
+  },
+
+  list: function (query) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    query = query || {};
+    var limit = Math.max(1, Math.min(200, Number(query.limit) || 50));
+    return __aicsModelRun(['plan_entities'], 'readonly', function (transaction, done, fail) {
+      var request = transaction.objectStore('plan_entities').getAll();
+      request.onsuccess = function () {
+        var rows = (request.result || []).filter(function (row) {
+          return row.ownerId === ownerId &&
+            (!query.planType || row.planType === query.planType) &&
+            (!query.studioId || row.studioId === query.studioId);
+        });
+        rows.sort(function (a, b) {
+          var byDate = String(b.updatedAt).localeCompare(String(a.updatedAt));
+          return byDate || b.version - a.version;
+        });
+        done(rows.slice(0, limit));
+      };
+      request.onerror = function () { fail(__aicsModelFail('indexeddb_read_failed', request.error)); };
+    });
+  },
+
+  validate: function (planId, version) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    var targetVersion = Number(version);
+    if (!Number.isInteger(targetVersion) || targetVersion < 1) return Promise.reject(__aicsModelFail('invalid_plan_version'));
+    return __aicsModelRun(['artifacts', 'plan_entities'], 'readwrite', function (transaction, done, fail) {
+      var recordId = __aicsPlanEntityRecordId(planId, targetVersion);
+      __aicsModelGet(transaction, 'plan_entities', recordId, function (record) {
+        if (!record || record.ownerId !== ownerId) { fail(__aicsModelFail('plan_not_found')); return; }
+        var errors = __aicsPlanEntityValidateRecord(record);
+        if (errors.length) {
+          record.validation = { status: 'invalid', errors: errors };
+          record.status = 'invalid';
+          record.updatedAt = new Date().toISOString();
+          transaction.objectStore('plan_entities').put(record);
+          transaction.oncomplete = function () { done(record); };
+          transaction.onerror = function () { fail(__aicsModelFail('indexeddb_transaction_failed', transaction.error)); };
+          return;
+        }
+        __aicsPlanEntityReadSources(transaction, ownerId, record.studioId, record.sourceReferences, function () {
+          record.validation = { status: 'valid', errors: [] };
+          record.status = record.approval.status === 'approved' ? 'approved' : 'validated';
+          record.updatedAt = new Date().toISOString();
+          transaction.objectStore('plan_entities').put(record);
+          transaction.oncomplete = function () { done(record); };
+          transaction.onerror = function () { fail(__aicsModelFail('indexeddb_transaction_failed', transaction.error)); };
+        }, fail);
+      }, fail);
+    });
+  },
+
+  approve: function (planId, version) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    var targetVersion = Number(version);
+    if (!Number.isInteger(targetVersion) || targetVersion < 1) return Promise.reject(__aicsModelFail('invalid_plan_version'));
+    return __aicsModelRun(['artifacts', 'plan_entities', 'plan_entity_approvals'], 'readwrite', function (transaction, done, fail) {
+      var recordId = __aicsPlanEntityRecordId(planId, targetVersion);
+      __aicsModelGet(transaction, 'plan_entities', recordId, function (record) {
+        if (!record || record.ownerId !== ownerId) { fail(__aicsModelFail('plan_not_found')); return; }
+        if (record.validation.status !== 'valid') { fail(__aicsModelFail('plan_approval_requires_validated')); return; }
+        __aicsPlanEntityReadSources(transaction, ownerId, record.studioId, record.sourceReferences, function () {
+          var now = new Date().toISOString();
+          record.approval = { status: 'approved', approvedVersion: record.version, approvedAt: now };
+          record.status = 'approved';
+          record.updatedAt = now;
+          transaction.objectStore('plan_entities').put(record);
+          transaction.objectStore('plan_entity_approvals').put({
+            id: __aicsModelId('pa'),
+            ownerId: ownerId,
+            planId: record.id,
+            version: record.version,
+            action: 'approve',
+            at: now
+          });
+          transaction.oncomplete = function () { done(record); };
+          transaction.onerror = function () { fail(__aicsModelFail('indexeddb_transaction_failed', transaction.error)); };
+        }, fail);
+      }, fail);
+    });
+  },
+
+  addVersion: function (planId, payload) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    if (!__aicsPlanEntityIsObject(payload)) return Promise.reject(__aicsModelFail('payload_must_be_object'));
+    return __aicsModelRun(['artifacts', 'plan_entities'], 'readwrite', function (transaction, done, fail) {
+      var request = transaction.objectStore('plan_entities').getAll();
+      request.onsuccess = function () {
+        var rows = (request.result || []).filter(function (row) {
+          return row.ownerId === ownerId && row.id === String(planId);
+        });
+        rows.sort(function (a, b) { return b.version - a.version; });
+        var latest = rows[0];
+        if (!latest) { fail(__aicsModelFail('plan_not_found')); return; }
+        __aicsPlanEntityReadSources(transaction, ownerId, latest.studioId, latest.sourceReferences, function (sources) {
+          var now = new Date().toISOString();
+          var record = {
+            recordId: __aicsPlanEntityRecordId(latest.id, latest.version + 1),
+            id: latest.id,
+            ownerId: ownerId,
+            contractVersion: latest.contractVersion,
+            planType: latest.planType,
+            studioId: latest.studioId,
+            schemaVersion: latest.schemaVersion,
+            version: latest.version + 1,
+            sourceReferences: sources,
+            payload: payload,
+            validation: { status: 'pending', errors: [] },
+            approval: { status: 'pending', approvedVersion: null, approvedAt: null },
+            status: 'draft',
+            createdAt: now,
+            updatedAt: now
+          };
+          var errors = __aicsPlanEntityValidateRecord(record);
+          if (errors.length) { fail(__aicsModelFail('invalid_plan_entity')); return; }
+          var put = transaction.objectStore('plan_entities').add(record);
+          put.onerror = function () { fail(__aicsModelFail('indexeddb_write_failed', put.error)); };
+          transaction.oncomplete = function () { done(record); };
+          transaction.onerror = function () { fail(__aicsModelFail('indexeddb_transaction_failed', transaction.error)); };
+        }, fail);
+      };
+      request.onerror = function () { fail(__aicsModelFail('indexeddb_read_failed', request.error)); };
+    });
+  },
+
+  approvals: function (planId) {
+    var ownerId;
+    try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
+    return __aicsModelRun(['plan_entity_approvals'], 'readonly', function (transaction, done, fail) {
+      var request = transaction.objectStore('plan_entity_approvals').getAll();
+      request.onsuccess = function () {
+        done((request.result || []).filter(function (row) {
+          return row.ownerId === ownerId && row.planId === String(planId);
+        }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }));
       };
       request.onerror = function () { fail(__aicsModelFail('indexeddb_read_failed', request.error)); };
     });
