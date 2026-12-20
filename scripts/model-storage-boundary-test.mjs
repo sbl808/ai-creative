@@ -316,10 +316,13 @@ assert.equal((await planEntities.list()).length, 0);
 console.log('Independent Plan Entity source-envelope and creation-gate tests: PASS');
 
 activeOwner = 'different-owner';
-assert.equal(await planEntities.get(plan.id), null);
+await assert.rejects(() => planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 2 },
+]), /plan_source_not_approved/);
 assert.equal((await planEntities.list()).length, 0);
-assert.equal((await planEntities.approvals(plan.id)).length, 0);
 activeOwner = 'test-owner';
-assert.equal((await planEntities.get(plan.id)).version, 2);
+assert.equal((await planEntities.resolveVideoSources('story', [
+  { artifactId: model2.artifactId, version: 2 },
+])).length, 1);
 
 console.log('Independent Plan Entity owner isolation tests: PASS');

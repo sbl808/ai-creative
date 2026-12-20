@@ -465,41 +465,10 @@ window.AICS_PLAN_ENTITIES = {
     input = input || {};
     var planType = String(input.planType || '').trim();
     var studioId = String(input.studioId || '').trim();
-    var schemaVersion = Number(input.schemaVersion);
-    if (!__aicsPlanEntityPairAllowed(planType, studioId)) return Promise.reject(__aicsModelFail('invalid_plan_type_studio_pair'));
-    if (!Number.isInteger(schemaVersion) || schemaVersion < 1) return Promise.reject(__aicsModelFail('invalid_schema_version'));
-    if (!__aicsPlanEntityIsObject(input.payload)) return Promise.reject(__aicsModelFail('payload_must_be_object'));
-    return Promise.reject(__aicsModelFail('plan_schema_not_ready')); 
-
-    return __aicsModelRun(['artifacts', 'plan_entities'], 'readwrite', function (transaction, done, fail) {
-      __aicsPlanEntityReadSources(transaction, ownerId, studioId, input.sourceReferences, function (sources) {
-        var now = new Date().toISOString();
-        var planId = __aicsModelId('plan');
-        var record = {
-          recordId: __aicsPlanEntityRecordId(planId, 1),
-          id: planId,
-          ownerId: ownerId,
-          contractVersion: 1,
-          planType: planType,
-          studioId: studioId,
-          schemaVersion: schemaVersion,
-          version: 1,
-          sourceReferences: sources,
-          payload: input.payload,
-          validation: { status: 'pending', errors: [] },
-          approval: { status: 'pending', approvedVersion: null, approvedAt: null },
-          status: 'draft',
-          createdAt: now,
-          updatedAt: now
-        };
-        var errors = __aicsPlanEntityValidateRecord(record);
-        if (errors.length) { fail(__aicsModelFail('invalid_plan_entity')); return; }
-        var request = transaction.objectStore('plan_entities').add(record);
-        request.onerror = function () { fail(__aicsModelFail('indexeddb_write_failed', request.error)); };
-        transaction.oncomplete = function () { done(record); };
-        transaction.onerror = function () { fail(__aicsModelFail('indexeddb_transaction_failed', transaction.error)); };
-      }, fail);
-    });
+    if (!__aicsPlanEntityPairAllowed(planType, studioId)) {
+      return Promise.reject(__aicsModelFail('invalid_plan_type_studio_pair'));
+    }
+    return Promise.reject(__aicsModelFail('plan_schema_not_ready'));
   },
 
   get: function (planId, version) {
@@ -609,49 +578,10 @@ window.AICS_PLAN_ENTITIES = {
     });
   },
 
-  addVersion: function (planId, payload, sourceReferences) {
+  addVersion: function () {
     var ownerId;
     try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
-    if (!__aicsPlanEntityIsObject(payload)) return Promise.reject(__aicsModelFail('payload_must_be_object'));
     return Promise.reject(__aicsModelFail('plan_schema_not_ready'));
-    return __aicsModelRun(['artifacts', 'plan_entities'], 'readwrite', function (transaction, done, fail) {
-      var request = transaction.objectStore('plan_entities').getAll();
-      request.onsuccess = function () {
-        var rows = (request.result || []).filter(function (row) {
-          return row.ownerId === ownerId && row.id === String(planId);
-        });
-        rows.sort(function (a, b) { return b.version - a.version; });
-        var latest = rows[0];
-        if (!latest) { fail(__aicsModelFail('plan_not_found')); return; }
-        __aicsPlanEntityReadSources(transaction, ownerId, latest.studioId, latest.sourceReferences, function (sources) {
-          var now = new Date().toISOString();
-          var record = {
-            recordId: __aicsPlanEntityRecordId(latest.id, latest.version + 1),
-            id: latest.id,
-            ownerId: ownerId,
-            contractVersion: latest.contractVersion,
-            planType: latest.planType,
-            studioId: latest.studioId,
-            schemaVersion: latest.schemaVersion,
-            version: latest.version + 1,
-            sourceReferences: sources,
-            payload: payload,
-            validation: { status: 'pending', errors: [] },
-            approval: { status: 'pending', approvedVersion: null, approvedAt: null },
-            status: 'draft',
-            createdAt: now,
-            updatedAt: now
-          };
-          var errors = __aicsPlanEntityValidateRecord(record);
-          if (errors.length) { fail(__aicsModelFail('invalid_plan_entity')); return; }
-          var put = transaction.objectStore('plan_entities').add(record);
-          put.onerror = function () { fail(__aicsModelFail('indexeddb_write_failed', put.error)); };
-          transaction.oncomplete = function () { done(record); };
-          transaction.onerror = function () { fail(__aicsModelFail('indexeddb_transaction_failed', transaction.error)); };
-        }, fail);
-      };
-      request.onerror = function () { fail(__aicsModelFail('indexeddb_read_failed', request.error)); };
-    });
   },
 
   approvals: function (planId) {
