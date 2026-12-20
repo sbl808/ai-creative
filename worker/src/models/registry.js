@@ -45,6 +45,14 @@ export const MODEL_STAGE_KEYS = Object.freeze(['M1', 'M2', 'M3']);
 
 const STAGE_SUFFIX_BY_MODEL = Object.freeze({ M1: 'm1', M2: 'm2', M3: 'm3' });
 
+// Lifecycle policy is additive metadata: `enabled` above continues to mean
+// studio availability, while generation and legacy-read permissions are explicit.
+const MODEL_STAGE_POLICIES = Object.freeze({
+  M1: Object.freeze({ lifecycle: 'active', generationEnabled: true, legacyReadable: false }),
+  M2: Object.freeze({ lifecycle: 'active', generationEnabled: true, legacyReadable: false }),
+  M3: Object.freeze({ lifecycle: 'legacy', generationEnabled: false, legacyReadable: true }),
+});
+
 /** Legacy-compatible view: { studioId: { m1: {enabled, outputKind}, … } } */
 export const STUDIO_MODEL_STAGES = Object.freeze(
   Object.keys(STUDIO_MODEL_REGISTRY).reduce((all, studioId) => {
@@ -67,6 +75,7 @@ export function getStudioModels(studioId) {
   if (!entry) return null;
   return MODEL_STAGE_KEYS.map((modelId) => {
     const stage = entry[STAGE_SUFFIX_BY_MODEL[modelId]];
+    const policy = MODEL_STAGE_POLICIES[modelId];
     return {
       modelId,
       label: stage.label,
@@ -74,6 +83,7 @@ export function getStudioModels(studioId) {
       enabled: stage.enabled,
       outputKind: stage.outputKind,
       upstreamModel: modelId === 'M2' ? 'M1' : modelId === 'M3' ? 'M2' : null,
+      ...policy,
     };
   });
 }
@@ -94,6 +104,7 @@ export function describeModelContract() {
   return {
     contractVersion: 1,
     stages: MODEL_STAGE_KEYS,
+    stagePolicies: MODEL_STAGE_POLICIES,
     studios: Object.keys(STUDIO_MODEL_REGISTRY).map((studioId) => ({
       studioId,
       models: getStudioModels(studioId),
