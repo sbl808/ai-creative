@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { modelsStorageScript } from '../worker/src/frontend/storage/models.js';
+import './plan-entity-contract-test.mjs';
 
 class FakeRequest {
   constructor() {
@@ -187,6 +188,7 @@ function createIndexedDb() {
   };
 }
 
+let activeOwner = 'test-owner';
 const context = {
   window: {},
   indexedDB: createIndexedDb(),
@@ -194,7 +196,7 @@ const context = {
     only: (value) => ({ only: value }),
     bound: (lower, upper) => ({ lower, upper }),
   },
-  __aicsRequireUserId: () => 'test-owner',
+  __aicsRequireUserId: () => activeOwner,
   __aicsStorageError: (code, cause) => {
     const error = new Error(code);
     error.code = code;
@@ -323,3 +325,12 @@ await assert.rejects(() => planEntities.create({
 }), /invalid_plan_type_studio_pair/);
 
 console.log('Independent Plan Entity IndexedDB lifecycle tests: PASS');
+
+activeOwner = 'different-owner';
+assert.equal(await planEntities.get(plan.id), null);
+assert.equal((await planEntities.list()).length, 0);
+assert.equal((await planEntities.approvals(plan.id)).length, 0);
+activeOwner = 'test-owner';
+assert.equal((await planEntities.get(plan.id)).version, 2);
+
+console.log('Independent Plan Entity owner isolation tests: PASS');
