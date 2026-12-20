@@ -3,6 +3,7 @@ import {
   PLAN_ENTITY_CONTRACT_VERSION,
   PLAN_ENTITY_TYPES,
   PLAN_ENTITY_STUDIO_IDS,
+  PLAN_ENTITY_STUDIO_MAP,
   validatePlanEntityV1,
 } from '../worker/src/production-plans/plan-entity.v1.js';
 
@@ -27,12 +28,20 @@ function validEntity(overrides = {}) {
     version: 1,
     sourceReferences: [source],
     payload: { studioPayload: true },
+    validation: { status: 'base_valid', errors: [], blockers: ['plan_payload_schema_open', 'source_mapping_open'] },
+    approval: { status: 'pending', approvedVersion: null, approvedAt: null },
     ...overrides,
   };
 }
 
 assert.deepEqual(PLAN_ENTITY_TYPES, ['video', 'image', 'voice', 'subtitle']);
 assert.deepEqual(PLAN_ENTITY_STUDIO_IDS, ['story', 'content', 'short', 'image', 'voice', 'subtitle', 'shop']);
+assert.deepEqual(PLAN_ENTITY_STUDIO_MAP.video, ['story', 'content', 'short', 'shop']);
+assert.deepEqual(PLAN_ENTITY_STUDIO_MAP.image, ['image']);
+assert.deepEqual(PLAN_ENTITY_STUDIO_MAP.voice, ['voice']);
+assert.deepEqual(PLAN_ENTITY_STUDIO_MAP.subtitle, ['subtitle']);
+assert.ok(validatePlanEntityV1(validEntity({ studioId: 'image' })).errors.includes('invalid_plan_type_studio_pair'));
+assert.ok(validatePlanEntityV1(validEntity({ validation: { status: 'unknown' } })).errors.includes('invalid_validation_state'));
 assert.deepEqual(validatePlanEntityV1(validEntity()), { ok: true, errors: [] });
 assert.deepEqual(validatePlanEntityV1(null), { ok: false, errors: ['invalid_plan_entity'] });
 assert.ok(validatePlanEntityV1(validEntity({ contractVersion: 2 })).errors.includes('unsupported_contract_version'));

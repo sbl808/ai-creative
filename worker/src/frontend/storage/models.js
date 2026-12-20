@@ -520,8 +520,8 @@ window.AICS_PLAN_ENTITIES = {
           return;
         }
         __aicsPlanEntityReadSources(transaction, ownerId, record.studioId, record.sourceReferences, function () {
-          record.validation = { status: 'valid', errors: [] };
-          record.status = record.approval.status === 'approved' ? 'approved' : 'validated';
+          record.validation = { status: 'base_valid', errors: [], blockers: ['plan_payload_schema_open', 'source_mapping_open'] };
+          record.status = 'base_validated';
           record.updatedAt = new Date().toISOString();
           transaction.objectStore('plan_entities').put(record);
           transaction.oncomplete = function () { done(record); };
@@ -540,7 +540,7 @@ window.AICS_PLAN_ENTITIES = {
       var recordId = __aicsPlanEntityRecordId(planId, targetVersion);
       __aicsModelGet(transaction, 'plan_entities', recordId, function (record) {
         if (!record || record.ownerId !== ownerId) { fail(__aicsModelFail('plan_not_found')); return; }
-        if (record.validation.status !== 'valid') { fail(__aicsModelFail('plan_approval_requires_validated')); return; }
+        if (record.validation.status !== 'valid') { fail(__aicsModelFail('plan_approval_requires_full_validation')); return; }
         __aicsPlanEntityReadSources(transaction, ownerId, record.studioId, record.sourceReferences, function () {
           var now = new Date().toISOString();
           record.approval = { status: 'approved', approvedVersion: record.version, approvedAt: now };
