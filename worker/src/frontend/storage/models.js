@@ -137,7 +137,7 @@ window.AICS_ARTIFACTS = {
 
     return __aicsModelRun(['artifacts'], 'readwrite', function (transaction, done, fail) {
       var store = transaction.objectStore('artifacts');
-      var request = store.index('owner_updatedAt').getAll(IDBKeyRange.bound([ownerId, ''], [ownerId, '\\uffff']));
+      var request = store.index('owner_updatedAt').getAll(IDBKeyRange.bound([ownerId, ''], [ownerId, '\uffff']));
       request.onsuccess = function () {
         var items = (request.result || []).filter(function (item) {
           return item.ownerId === ownerId && item.artifactId === String(artifactId);
@@ -188,7 +188,7 @@ window.AICS_ARTIFACTS = {
     try { ownerId = __aicsModelOwner(); } catch (error) { return Promise.reject(error); }
     return __aicsModelRun(['artifacts'], 'readonly', function (transaction, done, fail) {
       var request = transaction.objectStore('artifacts')
-        .index('owner_updatedAt').getAll(IDBKeyRange.bound([ownerId, ''], [ownerId, '\\uffff']));
+        .index('owner_updatedAt').getAll(IDBKeyRange.bound([ownerId, ''], [ownerId, '\uffff']));
       request.onsuccess = function () {
         var items = (request.result || []).filter(function (item) {
           return item.ownerId === ownerId && item.artifactId === String(artifactId);
