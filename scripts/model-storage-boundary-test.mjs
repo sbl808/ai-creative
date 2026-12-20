@@ -69,9 +69,13 @@ class FakeObjectStore {
         const request = new FakeRequest();
         this.transaction._queue(request, () => {
           const values = [...this.store.records.values()];
-          request.result = range && range.only
-            ? values.filter((value) => matchesKey(index.keyPath, range.only, value)).map(clone)
-            : values.map(clone);
+          if (range && range.only) {
+            request.result = values.filter((value) => matchesKey(index.keyPath, range.only, value)).map(clone);
+          } else if (range && range.lower && range.upper) {
+            request.result = values.filter((value) => matchesBound(index.keyPath, range.lower, range.upper, value)).map(clone);
+          } else {
+            request.result = values.map(clone);
+          }
         });
         return request;
       },
@@ -159,6 +163,22 @@ function matchesKey(keyPath, expected, value) {
       keyPath.every((key, index) => String(value[key]) === String(expected[index]));
   }
   return String(value[keyPath]) === String(expected);
+}
+
+function matchesBound(keyPath, lower, upper, value) {
+  if (!Array.isArray(keyPath) || !Array.isArray(lower) || !Array.isArray(upper)) return false;
+  if (keyPath.length !== lower.length || keyPath.length !== upper.length) return false;
+  const key = keyPath.map((field) => String(value[field] ?? ''));
+  const low = lower.map((part) => String(part ?? ''));
+  const high = upper.map((part) => String(part ?? ''));
+  const compare = (left, right) => {
+    for (let i = 0; i < left.length; i += 1) {
+      const result = left[i].localeCompare(right[i]);
+      if (result !== 0) return result;
+    }
+    return 0;
+  };
+  return compare(key, low) >= 0 && compare(key, high) <= 0;
 }
 
 function matchesIndex(store, expected, value) {
