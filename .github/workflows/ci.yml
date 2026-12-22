@@ -26,6 +26,8 @@ jobs:
           node-version: 22
       - name: Run route regression tests
         run: node --experimental-default-type=module scripts/regression-test.mjs
+      - name: Run Unified Configuration Registry contract tests
+        run: node --experimental-default-type=module scripts/config-registry-contract-test.mjs
       - name: Run browser-keyed AI rate-limit contract tests
         run: node --experimental-default-type=module scripts/browser-keyed-ai-rate-limit-contract-test.mjs
       - name: Run AI model configuration security contract tests

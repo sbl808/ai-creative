@@ -3,6 +3,8 @@
 // ------------------------------------------------------------
 // Free/Pro Feature ကို Code မှာ hard-code မလုပ်ဘဲ ဤနေရာတွင် သတ်မှတ်ပြီး
 // Admin Panel မှ Database (feature_settings) ဖြင့် Override လုပ်နိုင်သည်။
+// config/configRegistry.js သည် ဤ Legacy ID နှင့် Default များကို မပြောင်းဘဲ
+// Unified Configuration Contract အဖြစ် Projection ပြုလုပ်ပေးသည်။
 //
 // access ၂ မျိုး:
 //   'FREE' — Free User က Type 1 ကိုသာ သုံးနိုင် (Type 2-5 → PRO)

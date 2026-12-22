@@ -3,7 +3,7 @@
 // Registry defaults + D1 overrides. Admin list reads all overrides in one query.
 // ============================================================
 
-import { FEATURE_REGISTRY } from '../config/features.js';
+import { FEATURE_REGISTRY } from '../config/configRegistry.js';
 
 async function getFeatureSetting(env, featureId) {
   const def = FEATURE_REGISTRY[featureId];
