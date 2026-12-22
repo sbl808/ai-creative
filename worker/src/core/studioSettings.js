@@ -2,11 +2,11 @@
 // AI CREATIVE STUDIO — Studio Settings Service (Phase 4 — Studio System)
 // ------------------------------------------------------------
 // Admin က Code မပြင်ဘဲ Studio ကို ON/OFF ပြုလုပ်နိုင်ရန် (Rule 14)
-// Registry (config/studios.js) က Default အဖြစ်ထားပြီး
+// Unified metadata projection (config/configRegistry.js) မှ Studio Registry ကို ယူသည်။
 // Database (studio_settings) က Admin ၏ ပြောင်းလဲမှုကို သိမ်းသည်။
 // ============================================================
 
-import { STUDIO_REGISTRY } from '../config/studios.js';
+import { STUDIO_REGISTRY } from '../config/configRegistry.js';
 
 // Studio အားလုံး၏ enabled အနေအထား (Registry Default + DB Override)
 export async function getStudioSettings(env) {

@@ -4,6 +4,7 @@
 // ဤနေရာသည် Studio အားလုံး၏ တစ်ခုတည်းသော အရင်းအမြစ် (Single Source of Truth) ဖြစ်သည်။
 // Studio အသစ် (Music / Video / Podcast ...) ထည့်ရန် — ဤဖိုင်၌ Entry တစ်ခုသာ ထည့်ပါ။
 // Sidebar / Route / Admin တို့ကို ဤ Registry မှ အလိုအလျောက် ယူပါမည်။
+// Unified metadata projection ကို config/configRegistry.js တွင် ထုတ်ပေးသည်။
 // (Phase 4 တွင် Admin က Studio ON/OFF လုပ်နိုင်ရန် DB (studio_settings) နှင့် ချိတ်ပါမည်။)
 // ============================================================
 
