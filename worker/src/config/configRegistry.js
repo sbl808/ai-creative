@@ -59,7 +59,18 @@ const COLLECTION_NAMES = Object.freeze([
   'studios', 'features', 'models', 'independentPlans', 'sections', 'fields', 'options',
 ]);
 
-/** Validate collection IDs, access metadata and known Studio references. */
+// Validate only explicitly supplied relationships; unresolved contracts stay optional.
+const REFERENCE_RULES = Object.freeze([
+  Object.freeze({ collection: 'features', field: 'studioId', target: 'studios' }),
+  Object.freeze({ collection: 'models', field: 'studioId', target: 'studios' }),
+  Object.freeze({ collection: 'independentPlans', field: 'studioId', target: 'studios' }),
+  Object.freeze({ collection: 'independentPlans', field: 'modelId', target: 'models' }),
+  Object.freeze({ collection: 'sections', field: 'studioId', target: 'studios' }),
+  Object.freeze({ collection: 'fields', field: 'sectionId', target: 'sections' }),
+  Object.freeze({ collection: 'options', field: 'fieldId', target: 'fields' }),
+]);
+
+/** Validate collection IDs, access metadata and explicitly declared references. */
 export function validateConfigRegistry(registry = CONFIG_REGISTRY) {
   const errors = [];
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
@@ -69,13 +80,15 @@ export function validateConfigRegistry(registry = CONFIG_REGISTRY) {
     errors.push('unsupported_contract_version');
   }
 
-  const registryStudioIds = new Set();
+  const idsByCollection = new Map();
   for (const collectionName of COLLECTION_NAMES) {
     const records = registry[collectionName];
     if (!Array.isArray(records)) {
       errors.push(`invalid_collection:${collectionName}`);
+      idsByCollection.set(collectionName, new Set());
       continue;
     }
+
     const seen = new Set();
     records.forEach((record, index) => {
       const path = `${collectionName}[${index}]`;
@@ -83,6 +96,7 @@ export function validateConfigRegistry(registry = CONFIG_REGISTRY) {
         errors.push(`invalid_record:${path}`);
         return;
       }
+
       if (typeof record.id !== 'string' || !record.id.trim()) {
         errors.push(`invalid_id:${path}`);
       } else if (seen.has(record.id)) {
@@ -90,17 +104,32 @@ export function validateConfigRegistry(registry = CONFIG_REGISTRY) {
       } else {
         seen.add(record.id);
       }
-      if (collectionName === 'studios' && typeof record.id === 'string' && record.id.trim()) {
-        registryStudioIds.add(record.id);
-      }
-      if (record.availability !== undefined && !CONFIG_REGISTRY_AVAILABILITY.includes(record.availability)) {
+
+      if (record.availability !== undefined &&
+          !CONFIG_REGISTRY_AVAILABILITY.includes(record.availability)) {
         errors.push(`invalid_availability:${path}`);
       }
-      if (record.accessLevel !== undefined && !CONFIG_REGISTRY_ACCESS_LEVELS.includes(record.accessLevel)) {
+      if (record.accessLevel !== undefined &&
+          !CONFIG_REGISTRY_ACCESS_LEVELS.includes(record.accessLevel)) {
         errors.push(`invalid_access_level:${path}`);
       }
-      if (record.accessPolicy !== undefined && !CONFIG_REGISTRY_ACCESS_POLICIES.includes(record.accessPolicy)) {
+      if (record.accessPolicy !== undefined &&
+          !CONFIG_REGISTRY_ACCESS_POLICIES.includes(record.accessPolicy)) {
         errors.push(`invalid_access_policy:${path}`);
+      }
+    });
+    idsByCollection.set(collectionName, seen);
+  }
+
+  for (const rule of REFERENCE_RULES) {
+    const records = Array.isArray(registry[rule.collection]) ? registry[rule.collection] : [];
+    const targetIds = idsByCollection.get(rule.target) || new Set();
+    records.forEach((record, index) => {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) return;
+      const reference = record[rule.field];
+      if (reference === undefined || reference === null) return;
+      if (typeof reference !== 'string' || !reference.trim() || !targetIds.has(reference)) {
+        errors.push(`unknown_reference:${rule.collection}[${index}].${rule.field}`);
       }
     });
   }
@@ -108,10 +137,6 @@ export function validateConfigRegistry(registry = CONFIG_REGISTRY) {
   const featureRecords = Array.isArray(registry.features) ? registry.features : [];
   featureRecords.forEach((feature, index) => {
     if (!feature || typeof feature !== 'object' || Array.isArray(feature)) return;
-    if (feature.studioId !== null && feature.studioId !== undefined &&
-        !registryStudioIds.has(feature.studioId)) {
-      errors.push(`unknown_studio_reference:features[${index}]`);
-    }
     if (!CONFIG_REGISTRY_ACCESS_LEVELS.includes(feature.accessLevel)) {
       errors.push(`invalid_access_level:features[${index}]`);
     }

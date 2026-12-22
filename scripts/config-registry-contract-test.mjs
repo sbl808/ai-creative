@@ -51,6 +51,12 @@ const duplicateStudio = {
 };
 assert.ok(validateConfigRegistry(duplicateStudio).errors.includes(`duplicate_id:studios:${CONFIG_REGISTRY.studios[0].id}`));
 
+const duplicateModel = {
+  ...CONFIG_REGISTRY,
+  models: [{ id: 'model-a' }, { id: 'model-a' }],
+};
+assert.ok(validateConfigRegistry(duplicateModel).errors.includes('duplicate_id:models:model-a'));
+
 const invalidAccess = {
   ...CONFIG_REGISTRY,
   features: CONFIG_REGISTRY.features.map((feature, index) => index === 0 ? { ...feature, accessLevel: 'OPEN' } : feature),
@@ -61,7 +67,7 @@ const unknownStudio = {
   ...CONFIG_REGISTRY,
   features: CONFIG_REGISTRY.features.map((feature, index) => index === 0 ? { ...feature, studioId: 'not-a-studio' } : feature),
 };
-assert.ok(validateConfigRegistry(unknownStudio).errors.includes('unknown_studio_reference:features[0]'));
+assert.ok(validateConfigRegistry(unknownStudio).errors.includes('unknown_reference:features[0].studioId'));
 
 const invalidAvailability = {
   ...CONFIG_REGISTRY,
@@ -74,6 +80,34 @@ const explicitOpenPolicy = {
   sections: [{ id: 'test-open-policy', accessPolicy: 'OPEN' }],
 };
 assert.deepEqual(validateConfigRegistry(explicitOpenPolicy), { ok: true, errors: [] });
+
+const validReferences = {
+  ...CONFIG_REGISTRY,
+  models: [{ id: 'model-a', studioId: CONFIG_REGISTRY.studios[0].id }],
+  independentPlans: [{ id: 'plan-a', studioId: CONFIG_REGISTRY.studios[0].id, modelId: 'model-a' }],
+  sections: [{ id: 'section-a', studioId: CONFIG_REGISTRY.studios[0].id }],
+  fields: [{ id: 'field-a', sectionId: 'section-a' }],
+  options: [{ id: 'option-a', fieldId: 'field-a' }],
+};
+assert.deepEqual(validateConfigRegistry(validReferences), { ok: true, errors: [] });
+
+const unknownModel = {
+  ...validReferences,
+  independentPlans: [{ id: 'plan-a', modelId: 'missing-model' }],
+};
+assert.ok(validateConfigRegistry(unknownModel).errors.includes('unknown_reference:independentPlans[0].modelId'));
+
+const unknownSection = {
+  ...validReferences,
+  fields: [{ id: 'field-a', sectionId: 'missing-section' }],
+};
+assert.ok(validateConfigRegistry(unknownSection).errors.includes('unknown_reference:fields[0].sectionId'));
+
+const unknownField = {
+  ...validReferences,
+  options: [{ id: 'option-a', fieldId: 'missing-field' }],
+};
+assert.ok(validateConfigRegistry(unknownField).errors.includes('unknown_reference:options[0].fieldId'));
 
 const missingCollection = { ...CONFIG_REGISTRY, options: null };
 assert.ok(validateConfigRegistry(missingCollection).errors.includes('invalid_collection:options'));
